@@ -1,0 +1,45 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Услуги электролиза</title>
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="/styles/order.css">
+    <link rel="stylesheet" href="/styles/cards.css">
+</head>
+
+<body>
+    <header>
+        <div class="logo">electrolysis.com</div>
+        <div class="header-search">
+            <form action="/EL" method="GET">
+                <input class="search-input" type="text" name="query" placeholder="Введите запрос" value="{{ .query }}">
+            </form>
+        </div>
+        <div class="header-button">
+            <a class="card-button order-button" href="/order/1">Составление заявки</a>
+        </div>
+    </header>
+
+    <div class="header-text">Наши услуги</div>
+    <div class="header-line"></div>
+
+    <div class="cards">
+        {{range .electrolysis}}
+        <div class="card">
+            <img src="{{.Image}}" alt="{{.Title}}">
+            <h3>{{.Title}}</h3>
+            <p>{{.Text}}</p>
+            <a href="/electrCard/{{.ID}}">Подробнее</a>
+        </div>
+        {{end}}
+    </div>
+
+    <footer>
+       <div style="margin: 0 auto; text-align: center;">
+        <p class="footerText">Иванов Андрей ИУ5-53Б</p>
+        </div>
+    </footer>
+</body>
+</html>

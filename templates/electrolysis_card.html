@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{.electrolysis.Title}}</title>
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="/styles/order.css">
+    <link rel="stylesheet" href="/styles/cards.css">
+</head>
+
+<body>
+    <header>
+        <div class="logo">electrolysis.com</div>
+        <div>
+            <a class="refToMenu" href="/EL">
+                <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
+            </a>
+        </div>
+    </header>
+
+    <div class="header-text">{{.electrolysis.Title}}</div>
+    <div class="header-line"></div>
+
+    <div class="electrCard-card">
+        <div class="electrCard-header">
+            <img src="{{.electrolysis.Image}}" alt="{{.electrolysis.Title}}">
+            <p class="electrCard-title">{{.electrolysis.Title}}</p>
+        </div>
+        <p class="electrCard-text">{{.electrolysis.Text}}</p>
+    </div>
+
+    <footer>
+         <div style="margin: 0 auto; text-align: center;">
+        <p class="footerText">Иванов Андрей ИУ5-53Б</p>
+        </div>
+    </footer>
+</body>
+</html>

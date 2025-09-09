@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Составление заявки</title>
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="/styles/order.css">
+    <link rel="stylesheet" href="/styles/cards.css">
+</head>
+
+<body>
+    
+    <header>
+        <div class="logo">electrolysis.com</div>
+        <div>
+            <a class="refToMenu" href="/EL">
+                <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
+            </a>
+        </div>
+    </header>
+
+    <div class="header-text">Составление заявки</div>
+    <div class="header-line"></div>
+
+    <div class="order-container">
+        <!-- Поле email -->
+        <div class="form-card">
+            <p class="form-card-title">Введите email</p>
+            <input type="email" placeholder="Введите ваш email">
+        </div>
+
+        <!-- Поле заряда аккумулятора -->
+        <div class="form-card">
+            <p class="form-card-title">Заряд аккумулятора (в мАч)</p>
+            <input type="number" placeholder="Введите заряд">
+        </div>
+
+        <!-- Счётчик факторов -->
+        <div class="electrCard-count">
+            Количество услуг: {{.count}}
+        </div>
+
+        <!-- Карточки с полем ввода справа -->
+        <div class="cards-wrapper">
+            {{range .order.ElectrCards}}
+            <div class="card-row">
+                <div class="card-info">
+                    <p class="card-title">{{.Title}}</p>
+                    <a class="card-button" href="/electrCard/{{ .ID }}">Подробнее</a>
+                </div>
+                <div class="card-input">
+                    <textarea placeholder="Введите текст"></textarea>
+                </div>
+            </div>
+            {{end}}
+        </div>
+    </div>
+
+    <footer>
+         <div style="margin: 0 auto; text-align: center;">
+        <p class="footerText">Иванов Андрей ИУ5-53Б</p>
+        </div>
+    </footer>
+
+</body>
+</html>

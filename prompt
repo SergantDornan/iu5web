@@ -1,0 +1,773 @@
+У меня есть несколько файлов:
+main.go:
+```
+package main
+
+import (
+	"electrolysis/api"
+	"log"
+)
+
+func main() {
+	log.Println("Application start!")
+	api.StartServer()
+	log.Println("Application terminated!")
+}
+```
+
+server.go:
+```
+package api
+
+import (
+	"electrolysis/api/handler"
+    "electrolysis/api/repository"
+
+	"github.com/gin-gonic/gin"
+)
+
+func StartServer() {
+	repo, err := repository.NewRepository()
+if err != nil {
+		panic(err) // или log.Fatal(err), если хочешь завершить программу
+	}
+	handler := handler.NewHandler(repo)
+
+	r := gin.Default()
+
+	r.LoadHTMLGlob("./templates/*")
+	r.Static("/styles", "./styles")
+
+	r.GET("/EL", handler.GetElectrCards)
+	r.GET("/electrCard/:id", handler.GetElectrCard)
+	r.GET("/order/:id", handler.GetOrder)
+
+	r.Run()
+}
+```
+
+handler.go:
+```
+package handler
+
+import (
+	"electrolysis/api/repository"
+	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
+)
+
+type Handler struct {
+	Repository *repository.Repository
+}
+
+func NewHandler(r *repository.Repository) *Handler {
+	return &Handler{
+		Repository: r,
+	}
+}
+
+// electrCards
+
+func (h *Handler) GetElectrCards(ctx *gin.Context) {
+	var electrCards []repository.ElectrCards
+	var err error
+
+	searchQuery := ctx.Query("query")
+	if searchQuery == "" {
+		electrCards, err = h.Repository.GetElectrCards()
+		if err != nil {
+			logrus.Error(err)
+		}
+	} else {
+		electrCards, err = h.Repository.GetElectrCardsByTitle(searchQuery)
+		if err != nil {
+			logrus.Error(err)
+		}
+	}
+
+	orders, err := h.Repository.GetOrders()
+	if err != nil {
+		logrus.Error(err)
+	}
+
+	count := 0
+	for _, order := range orders {
+		for _, electrCard := range order.ElectrCards {
+			for _, f := range electrCards {
+				if electrCard.ID == f.ID {
+					count++
+				}
+			}
+		}
+	}
+
+	ctx.HTML(http.StatusOK, "electrolysisMainPage.html", gin.H{
+		"electrolysis": electrCards,
+		"query":   searchQuery,
+		"count":   count,
+	})
+}
+
+func (h *Handler) GetElectrCard(ctx *gin.Context) {
+	idStr := ctx.Param("id")
+
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		logrus.Error(err)
+	}
+
+	electrCard, err := h.Repository.GetElectrCard(id)
+	if err != nil {
+		logrus.Error(err)
+	}
+
+	ctx.HTML(http.StatusOK, "electrolysis_card.html", gin.H{
+		"electrolysis": electrCard,
+	})
+}
+
+// orders
+
+func (h *Handler) GetOrders(ctx *gin.Context) {
+	order, err := h.Repository.GetOrders()
+	if err != nil {
+		logrus.Error(err)
+	}
+
+	ctx.HTML(http.StatusOK, "electrolysis.html", gin.H{
+		"order": order,
+	})
+}
+
+func (h *Handler) GetOrder(ctx *gin.Context) {
+	idStr := ctx.Param("id")
+
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		logrus.Error(err)
+	}
+
+	order, err := h.Repository.GetOrder(id)
+	if err != nil {
+		logrus.Error(err)
+	}
+
+	// считаем количество факторов только в выбранном заказе
+	count := len(order.ElectrCards)
+
+	ctx.HTML(http.StatusOK, "order.html", gin.H{
+		"order": order,
+		"count": count,
+	})
+}
+
+```
+
+repository.go:
+```
+package repository
+
+import (
+	"fmt"
+	"strings"
+)
+
+type Repository struct {
+}
+
+func NewRepository() (*Repository, error) {
+	return &Repository{}, nil
+}
+
+// electrCards
+
+type ElectrCards struct {
+	ID    int
+	Title string
+	Text  string
+	Image string
+}
+
+func (r *Repository) GetElectrCards() ([]ElectrCards, error) {
+	electrCards := []ElectrCards{
+		{
+			ID:    1,
+			Title: "Хлорид натрия (NaCl)",
+			Text:  "Электролиз водного раствора NaCl: на катоде выделяется водород (H₂), на аноде — хлор (Cl₂), в растворе образуется NaOH.",
+			Image: "http://localhost:9000/images/card1.png",
+		},
+		{
+			ID:    2,
+			Title: "Хлорид меди (II) (CuCl₂)",
+			Text:  "Электролиз раствора CuCl₂: на катоде осаждается медь (Cu), на аноде выделяется хлор (Cl₂).",
+			Image: "http://localhost:9000/images/card2.png",
+		},
+		{
+			ID:    3,
+			Title: "Сульфат натрия (Na₂SO₄)",
+			Text:  "Электролиз раствора Na₂SO₄: на катоде выделяется водород (H₂), на аноде — кислород (O₂). Соль остаётся в растворе.",
+			Image: "http://localhost:9000/images/card3.png",
+		},
+		{
+			ID:    4,
+			Title: "Индивидуальный процесс",
+			Text:  "Выберите другой раствор соли и рассчитайте продукты электролиза на катоде и аноде. Универсальная услуга для нестандартных случаев.",
+			Image: "http://localhost:9000/images/card4.jpg",
+		},
+	}
+
+	if len(electrCards) == 0 {
+		return nil, fmt.Errorf("массив пустой")
+	}
+
+	return electrCards, nil
+}
+
+func (r *Repository) GetElectrCard(id int) (ElectrCards, error) {
+	electrCards, err := r.GetElectrCards()
+	if err != nil {
+		return ElectrCards{}, err
+	}
+
+	for _, electrCard := range electrCards {
+		if electrCard.ID == id {
+			return electrCard, nil
+		}
+	}
+
+	return ElectrCards{}, fmt.Errorf("услуга по электролизу не найдена")
+}
+
+func (r *Repository) GetElectrCardsByTitle(title string) ([]ElectrCards, error) {
+	electrCards, err := r.GetElectrCards()
+	if err != nil {
+		return []ElectrCards{}, err
+	}
+
+	var result []ElectrCards
+	for _, electrCard := range electrCards {
+		if strings.Contains(strings.ToLower(electrCard.Title), strings.ToLower(title)) {
+			result = append(result, electrCard)
+		}
+	}
+
+	return result, nil
+}
+
+// orders
+
+type Orders struct {
+	ID_order int
+	ElectrCards  []ElectrCards
+}
+
+func (r *Repository) GetOrders() ([]Orders, error) {
+	electrCards, err := r.GetElectrCards()
+	if err != nil {
+		return nil, err
+	}
+
+	orders := []Orders{
+		{
+			ID_order: 1,
+			ElectrCards: electrCards,
+			//ElectrCards: []ElectrCards{
+			//	electrCards[0],
+			//	electrCards[1],
+			//	electrCards[2],
+			//},
+		},
+	}
+
+	return orders, nil
+}
+
+func (r *Repository) GetOrder(id int) (Orders, error) {
+	orders, err := r.GetOrders()
+	if err != nil {
+		return Orders{}, err
+	}
+
+	for _, order := range orders {
+		if order.ID_order == id {
+			return order, nil
+		}
+	}
+
+	return Orders{}, fmt.Errorf("заказ не найден")
+}
+```
+
+cards.css:
+```
+.cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+        .card {
+            background-color: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        .card img {
+            max-width: 150px;
+            max-height: 150px;
+            margin-bottom: 15px;
+        }
+        .card h3 {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+        .card p {
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 15px;
+        }
+        .card a {
+            text-decoration: none;
+            padding: 8px 14px;
+            background-color: #007BFF;
+            color: #fff;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+.electrCard-card {
+            display: flex;
+            flex-direction: column;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 30px;
+            max-width: 1000px;
+            min-height: 400px;
+            margin: 60px auto;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .electrCard-header {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        .electrCard-header img {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+        .electrCard-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #111;
+        }
+        .electrCard-text {
+            font-size: 18px;
+            line-height: 1.6;
+            color: #333;
+            margin-top: auto;
+        }
+```
+
+main.css:
+```
+body {
+    margin: 0;
+    padding: 80px 0 90px 0; /* увеличил отступы сверху и снизу под новый размер */
+    background-color: #E6F4FA; /* светло-голубой */
+    font-family: Arial, sans-serif;
+}
+
+/* header */
+
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 80px; /* было 60px */
+  background-color: #003366; /* тёмно-синий */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  gap: 15px;
+}
+
+.logo {
+  font-weight: 700;
+  font-size: 24px; /* чуть увеличил */
+  margin-left: 10px;
+  color: #fff;
+}
+
+.refToMenu {
+  font-size: 18px;
+  margin-right: 20px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.header-search {
+  flex-grow: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.header-text {
+    display: none; /* убрали текст */
+}
+
+.header-line {
+    display: none; /* убрали линию */
+}
+
+/* footer */
+
+footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 80px; /* было 60px */
+  background-color: #003366; /* синий */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #ddd;
+  padding: 0 20px;
+}
+
+.footer-line {
+    border-top: 1px solid #ccc;
+    width: 90%;
+    margin: 0 auto;
+    position: absolute;
+    bottom: 90px; /* подняли под увеличенный футер */
+    left: 0;
+    right: 0;
+}
+
+.footerText, .footerNumber {
+  font-size: 16px;
+  margin-right: 40px;
+  color: #ddd;
+}
+
+/* cards */
+
+.card-button:hover {
+    background-color: #f9f9f9;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+.card-button:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.card-button:focus {
+    outline: 2px solid #ccc;
+    outline-offset: 2px;
+}
+
+.card {
+    transition: transform 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+/* search + order button */
+
+.search-input {
+  width: 800px;
+  height: 20px;
+  padding: 12px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.order-button {
+  position: static;
+  font-size: 14px;
+  background-color: #fff; /* заменили оранжевый на белый */
+  color: #111;
+  font-weight: 500;
+  padding: 12px 24px;
+  border-radius: 6px;
+  text-align: center;
+  text-decoration: none;
+  transition: all 0.3s ease;
+  border: 1px solid #ccc;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  margin-right: 20px; /* отодвинули левее от края */
+}
+
+.order-button:hover {
+  background-color: #f9f9f9;
+}
+
+/* --- вынесенные из electrCards.html --- */
+.header-search {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+}
+.header-search form {
+    flex: 1;
+    max-width: 800px;
+}
+.header-search .search-input {
+    width: 100%;
+}
+.header-button {
+    margin-right: 30px;
+}
+```
+
+order.css:
+```
+.order-container {
+    max-width: 1200px;
+    margin: 120px auto 100px auto;
+    padding: 20px;
+}
+
+.form-card {
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 30px;
+}
+
+.form-card-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 20px 0;
+    color: #111;
+}
+
+.form-card input[type="email"], 
+.form-card input[type="number"] {
+    width: 100%;
+    height: 35px;
+    padding: 8px;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+.cards-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.card-row {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 20px;
+}
+
+.card-info {
+    flex: 1;
+}
+
+.card-input {
+    flex: 1;
+}
+
+.card-input textarea {
+    width: 100%;
+    height: 80px;
+    padding: 10px;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    resize: vertical;
+    box-sizing: border-box;
+}
+```
+
+electrolysisMainPage.html:
+```
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Услуги электролиза</title>
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="/styles/order.css">
+    <link rel="stylesheet" href="/styles/cards.css">
+</head>
+
+<body>
+    <header>
+        <div class="logo">electrolysis.com</div>
+        <div class="header-search">
+            <form action="/EL" method="GET">
+                <input class="search-input" type="text" name="query" placeholder="Введите запрос" value="{{ .query }}">
+            </form>
+        </div>
+        <div class="header-button">
+            <a class="card-button order-button" href="/order/1">Составление заявки</a>
+        </div>
+    </header>
+
+    <div class="header-text">Наши услуги</div>
+    <div class="header-line"></div>
+
+    <div class="cards">
+        {{range .electrolysis}}
+        <div class="card">
+            <img src="{{.Image}}" alt="{{.Title}}">
+            <h3>{{.Title}}</h3>
+            <p>{{.Text}}</p>
+            <a href="/electrCard/{{.ID}}">Подробнее</a>
+        </div>
+        {{end}}
+    </div>
+
+    <footer>
+       <div style="margin: 0 auto; text-align: center;">
+        <p class="footerText">Иванов Андрей ИУ5-53Б</p>
+        </div>
+    </footer>
+</body>
+</html>
+```
+
+electrolysis_card.html:
+```
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{.electrolysis.Title}}</title>
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="/styles/order.css">
+    <link rel="stylesheet" href="/styles/cards.css">
+</head>
+
+<body>
+    <header>
+        <div class="logo">electrolysis.com</div>
+        <div>
+            <a class="refToMenu" href="/EL">
+                <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
+            </a>
+        </div>
+    </header>
+
+    <div class="header-text">{{.electrolysis.Title}}</div>
+    <div class="header-line"></div>
+
+    <div class="electrCard-card">
+        <div class="electrCard-header">
+            <img src="{{.electrolysis.Image}}" alt="{{.electrolysis.Title}}">
+            <p class="electrCard-title">{{.electrolysis.Title}}</p>
+        </div>
+        <p class="electrCard-text">{{.electrolysis.Text}}</p>
+    </div>
+
+    <footer>
+         <div style="margin: 0 auto; text-align: center;">
+        <p class="footerText">Иванов Андрей ИУ5-53Б</p>
+        </div>
+    </footer>
+</body>
+</html>
+```
+
+order.html:
+```
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Составление заявки</title>
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="/styles/order.css">
+    <link rel="stylesheet" href="/styles/cards.css">
+</head>
+
+<body>
+    
+    <header>
+        <div class="logo">electrolysis.com</div>
+        <div>
+            <a class="refToMenu" href="/EL">
+                <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
+            </a>
+        </div>
+    </header>
+
+    <div class="header-text">Составление заявки</div>
+    <div class="header-line"></div>
+
+    <div class="order-container">
+        <!-- Поле email -->
+        <div class="form-card">
+            <p class="form-card-title">Введите email</p>
+            <input type="email" placeholder="Введите ваш email">
+        </div>
+
+        <!-- Поле заряда аккумулятора -->
+        <div class="form-card">
+            <p class="form-card-title">Заряд аккумулятора (в мАч)</p>
+            <input type="number" placeholder="Введите заряд">
+        </div>
+
+        <!-- Счётчик факторов -->
+        <div class="electrCard-count">
+            Количество услуг: {{.count}}
+        </div>
+
+        <!-- Карточки с полем ввода справа -->
+        <div class="cards-wrapper">
+            {{range .order.ElectrCards}}
+            <div class="card-row">
+                <div class="card-info">
+                    <p class="card-title">{{.Title}}</p>
+                    <a class="card-button" href="/electrCard/{{ .ID }}">Подробнее</a>
+                </div>
+                <div class="card-input">
+                    <textarea placeholder="Введите текст"></textarea>
+                </div>
+            </div>
+            {{end}}
+        </div>
+    </div>
+
+    <footer>
+         <div style="margin: 0 auto; text-align: center;">
+        <p class="footerText">Иванов Андрей ИУ5-53Б</p>
+        </div>
+    </footer>
+
+</body>
+</html>
+```
+
