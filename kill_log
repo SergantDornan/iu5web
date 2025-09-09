@@ -1,0 +1,6 @@
+COMMAND    PID          USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+chrome   56152 sergantdornan   26u  IPv6 624232      0t0  TCP ip6-localhost:38204->ip6-localhost:http-alt (ESTABLISHED)
+chrome   56152 sergantdornan   27u  IPv6 624233      0t0  TCP ip6-localhost:38210->ip6-localhost:http-alt (ESTABLISHED)
+main    312547 sergantdornan    3u  IPv6 625268      0t0  TCP *:http-alt (LISTEN)
+main    312547 sergantdornan    6u  IPv6 628921      0t0  TCP ip6-localhost:http-alt->ip6-localhost:38204 (ESTABLISHED)
+main    312547 sergantdornan    7u  IPv6 628923      0t0  TCP ip6-localhost:http-alt->ip6-localhost:38210 (ESTABLISHED)

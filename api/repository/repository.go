@@ -103,12 +103,12 @@ func (r *Repository) GetOrders() ([]Orders, error) {
 	orders := []Orders{
 		{
 			ID_order: 1,
-			ElectrCards: electrCards,
-			//ElectrCards: []ElectrCards{
-			//	electrCards[0],
-			//	electrCards[1],
-			//	electrCards[2],
-			//},
+			//ElectrCards: electrCards,
+			ElectrCards: []ElectrCards{
+				electrCards[0],
+				electrCards[1],
+				electrCards[2],
+			},
 		},
 	}
 
