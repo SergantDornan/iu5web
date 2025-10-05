@@ -1,23 +1,23 @@
-restart:
+estart:
 	@./kill
-	@sudo docker-compose -f ./minio/docker-compose.yml down
-	@sudo docker-compose -f ./minio/docker-compose.yml up -d --build
-	@go run ./main.go
+	@docker-compose down
+	@docker-compose up -d --build
+	@export $(cat .env | xargs) && go run ./main.go
 
 run:
-	@sudo docker-compose -f ./minio/docker-compose.yml up -d --build
-	@go run ./main.go
+	@docker-compose up -d --build
+	@export $(cat .env | xargs) && go run ./main.go
 
 start-docker:
-	@sudo docker-compose -f ./minio/docker-compose.yml up -d --build
+	@docker-compose up -d --build
 
 restart-docker:
-	@sudo docker-compose -f ./minio/docker-compose.yml down
-	@sudo docker-compose -f ./minio/docker-compose.yml up -d --build
-
-kill-port:
-	@./kill
+	@docker-compose down
+	@docker-compose up -d --build
 
 stop:
 	@./kill
-	@sudo docker-compose -f ./minio/docker-compose.yml down
+	@docker-compose down
+	
+kill-port:
+	@./kill

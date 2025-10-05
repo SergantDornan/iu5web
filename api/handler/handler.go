@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
+	"electrolysis/api/ds"
 )
 
 type Handler struct {
@@ -22,7 +23,7 @@ func NewHandler(r *repository.Repository) *Handler {
 // electrCards
 
 func (h *Handler) GetElectrCards(ctx *gin.Context) {
-	var electrCards []repository.ElectrCards
+	var electrCards []ds.ElectrCard
 	var err error
 
 	searchQuery := ctx.Query("query")
@@ -43,21 +44,13 @@ func (h *Handler) GetElectrCards(ctx *gin.Context) {
 		logrus.Error(err)
 	}
 
-	count := 0
-	for _, order := range orders {
-		for _, electrCard := range order.ElectrCards {
-			for _, f := range electrCards {
-				if electrCard.ID == f.ID {
-					count++
-				}
-			}
-		}
-	}
+	// теперь считаем только общее количество карточек в заказах
+	count := len(orders)
 
 	ctx.HTML(http.StatusOK, "electrolysisMainPage.html", gin.H{
 		"electrolysis": electrCards,
-		"query":   searchQuery,
-		"count":   count,
+		"query":        searchQuery,
+		"count":        count,
 	})
 }
 
@@ -69,7 +62,7 @@ func (h *Handler) GetElectrCard(ctx *gin.Context) {
 		logrus.Error(err)
 	}
 
-	electrCard, err := h.Repository.GetElectrCard(id)
+	electrCard, err := h.Repository.GetElectrCard(uint(id))
 	if err != nil {
 		logrus.Error(err)
 	}
@@ -100,17 +93,12 @@ func (h *Handler) GetOrder(ctx *gin.Context) {
 		logrus.Error(err)
 	}
 
-	order, err := h.Repository.GetOrder(id)
+	order, err := h.Repository.GetOrder(uint(id))
 	if err != nil {
 		logrus.Error(err)
 	}
 
-	// считаем количество факторов только в выбранном заказе
-	count := len(order.ElectrCards)
-
 	ctx.HTML(http.StatusOK, "order.html", gin.H{
 		"order": order,
-		"count": count,
 	})
 }
-

@@ -27,19 +27,10 @@
             <p class="form-card-title">Введите email</p>
             <input type="email" placeholder="Введите ваш email">
         </div>
-
-        <!-- Поле заряда аккумулятора -->
         <div class="form-card">
             <p class="form-card-title">Заряд аккумулятора (в мАч)</p>
             <input type="number" placeholder="Введите заряд">
         </div>
-
-        <!-- Счётчик факторов -->
-        <div class="electrCard-count">
-            Количество услуг: {{.count}}
-        </div>
-
-        <!-- Карточки с полем ввода справа -->
         <div class="cards-wrapper">
             {{range .order.ElectrCards}}
             <div class="card-row">
