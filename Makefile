@@ -16,7 +16,6 @@ restart-docker:
 	@docker-compose up -d --build
 
 stop:
-	@./kill
 	@docker-compose down
 	
 kill-port:
