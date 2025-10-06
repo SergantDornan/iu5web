@@ -3,10 +3,11 @@ package pkg
 import (
    "fmt"
 
+   "RIP/internal/app/config"
+   "RIP/internal/app/handler"
+
    "github.com/gin-gonic/gin"
    "github.com/sirupsen/logrus"
-   "metoda/internal/app/config"
-   "metoda/internal/app/handler"
 )
 
 type Application struct {

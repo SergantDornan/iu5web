@@ -1,11 +1,12 @@
 package main
 
 import (
+	"RIP/internal/app/ds"
+	"RIP/internal/app/dsn"
+
 	"github.com/joho/godotenv"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"metoda/internal/app/ds"
-	"metoda/internal/app/dsn"
 )
 
 func main() {
@@ -14,10 +15,11 @@ func main() {
 	if err != nil {
 		panic("failed to connect database")
 	}
-
-	// Migrate the schema
 	err = db.AutoMigrate(
-		&ds.Order{},
+		&ds.Factors{},
+		&ds.FraxSearching{},
+		&ds.FactorToFrax{},
+		&ds.Users{},
 	)
 	if err != nil {
 		panic("cant migrate db")

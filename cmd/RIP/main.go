@@ -1,15 +1,15 @@
 package main
 
 import (
+	"RIP/internal/app/config"
+	"RIP/internal/app/dsn"
+	"RIP/internal/app/handler"
+	"RIP/internal/app/repository"
+	"RIP/internal/pkg"
 	"fmt"
 
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
-	"metoda/internal/app/config"
-	"metoda/internal/app/dsn"
-	"metoda/internal/app/handler"
-	"metoda/internal/app/repository"
-	"metoda/internal/pkg"
 )
 
 func main() {

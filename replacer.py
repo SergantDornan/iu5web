@@ -2,9 +2,12 @@ import sys
 
 # список файлов для обработки
 FILES = [
-    "./main.go", "./api/server.go",
-    "./api/handler/handler.go", "./api/repository/repository.go", "./styles/cards.css",
-    "./styles/main.css", "./styles/order.css", "./templates/electrolysisMainPage.html",
+    "./internal/app/ds/consts.go", "./internal/app/ds/ElectrCard.go", "./internal/app/ds/ElectrCardsToOrders.go",
+    "./internal/app/ds/Order.go", "./internal/app/ds/Users.go", "./internal/app/dsn/dsn.go",
+    "./internal/app/handler/handler.go", "./internal/app/repository/repository.go", "./internal/app/repository/order.go",
+    "./internal/app/pkg/app.go",
+    "./resources/styles/cards.css",
+    "./resources/styles/main.css", "./resources/styles/order.css", "./templates/electrolysisMainPage.html",
     "./templates/electrolysis_card.html", "./templates/order.html"
 ]
 
