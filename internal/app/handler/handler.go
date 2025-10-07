@@ -18,23 +18,32 @@ func NewHandler(r *repository.Repository) *Handler {
 }
 
 func (h *Handler) RegisterHandler(router *gin.Engine) {
-	router.GET("/EL", h.GetAllFactors)
-	router.GET("/factor/:id", h.GetFactorByID)
-	router.GET("/frax/:frax_id", h.GetFrax)
-	router.POST("/frax/add/factor/:factor_id", h.AddFactorToFrax)
-	router.POST("/frax/:frax_id/delete", h.DeleteFrax)
+	// Страница со всеми услугами
+	router.GET("/EL", h.GetAllElectrolysis)
+	
+	// Страница отдельной услуги
+	router.GET("/electrCard/:id",h.GetElectrolysisByID)
 
+	// Добавление услуги в текущую заявку (черновик)
+	router.POST("/order/add/:electr_id",h.AddElectrolysisToOrder)
+
+	// Просмотр текущей заявки
+	router.GET("/order/:order_id",h.GetOrder)
+
+	// Логическое удаление заявки
+	router.POST("/order/:order_id/delete", h.DeleteOrder)
 }
 
 func (h *Handler) RegisterStatic(router *gin.Engine) {
 	router.LoadHTMLGlob("templates/*")
-	router.Static("/resources", "./resources")
+	router.Static("/resources","./resources")
 }
 
 func (h *Handler) errorHandler(ctx *gin.Context, errorStatusCode int, err error) {
 	logrus.Error(err.Error())
 	ctx.JSON(errorStatusCode, gin.H{
-		"status":      "error",
+		// Replace the non-breaking space with a regular space
+		"status": "error", 
 		"description": err.Error(),
 	})
 }

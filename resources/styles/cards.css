@@ -1,19 +1,27 @@
+/* ---------- Заменить блок .cards ---------- */
 .cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            padding: 20px;
-        }
-        .card {
-            background-color: #fff;
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-        }
+    display: flex;            /* переключаемся на flex */
+    flex-wrap: wrap;          /* включаем перенос строк */
+    justify-content: center;  /* центрируем элементы в каждой строке */
+    gap: 30px;                /* расстояние между карточками по обоим направлениям */
+    padding: 40px 20px;
+}
+
+/* ---------- Заменить блок .card ---------- */
+.card {
+    background-color: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+
+    width: 500px;             /* фиксированная ширина карточки — гарантирует 3 в ряд */
+    box-sizing: border-box;   /* чтобы padding не ломал размер */
+}
+
         .card img {
             max-width: 150px;
             max-height: 150px;

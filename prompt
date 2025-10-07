@@ -1,0 +1,1095 @@
+У меня есть несколько файлов:
+order.html:
+```
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Составление заявки</title>
+    <link rel="stylesheet" href="/resources/styles/main.css">
+    <link rel="stylesheet" href="/resources/styles/order.css">
+    <link rel="stylesheet" href="/resources/styles/cards.css">
+</head>
+
+<body>
+    
+    <header>
+        <div class="logo">electrolysis.com</div>
+        <div>
+            <a class="refToMenu" href="/EL">
+                <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
+            </a>
+        </div>
+    </header>
+
+    <div class="header-text">Составление заявки</div>
+    <div class="header-line"></div>
+
+    <div class="order-container">
+        <!-- Поле email -->
+        <div class="form-card">
+            <p class="form-card-title">Введите email</p>
+            <input type="email" placeholder="Введите ваш email">
+        </div>
+        <div class="form-card">
+            <p class="form-card-title">Заряд аккумулятора (в мАч)</p>
+            <input type="number" placeholder="Введите заряд">
+        </div>
+
+        <div class="cards-wrapper">
+        {{range .order.ElectrLink}}
+        <div class="card-row">
+            <div class="card-image">
+                {{if .Electrolysis.Image}}
+                <img src="{{.Electrolysis.Image}}" alt="{{.Electrolysis.Title}}">
+                {{end}}
+            </div>
+            <div class="card-info">
+                <p class="card-title">{{.Electrolysis.Title}}</p>
+                <a class="card-button" href="/electrCard/{{.Electrolysis.ID}}">Подробнее</a>
+            </div>
+            <div class="card-input">
+                <textarea placeholder="Введите текст">{{with .Description}}{{.}}{{end}}</textarea>
+            </div>
+        </div>
+        {{else}}
+        <p>В заявке нет услуг.</p>
+        {{end}}
+        </div>
+
+    </div>
+
+    <footer>
+         <div style="margin: 0 auto; text-align: center;">
+            <p class="footerText">Иванов Андрей ИУ5-53Б</p>
+        </div>
+    </footer>
+
+</body>
+</html>
+```
+
+electrolysisMainPage.html:
+```
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Услуги электролиза</title>
+    <link rel="stylesheet" href="/resources/styles/main.css">
+    <link rel="stylesheet" href="/resources/styles/order.css">
+    <link rel="stylesheet" href="/resources/styles/cards.css">
+</head>
+
+<body>
+    <header>
+        <div class="logo">electrolysis.com</div>
+        <div class="header-search">
+            <form action="/EL" method="GET">
+                <input class="search-input" type="text" name="query" placeholder="Введите запрос" value="{{ .query }}">
+            </form>
+        </div>
+        <div class="header-button">
+            <span style="color:white; margin-right:15px;">Услуг: {{.count}}</span>
+            <a class="card-button order-button" href="/order/1">Корзина</a>
+        </div>
+    </header>
+
+    <div class="header-text">Наши услуги</div>
+    <div class="header-line"></div>
+
+    <div class="cards">
+        {{range .electrolysis}}
+        <div class="card">
+            <img src="{{.Image}}" alt="{{.Title}}">
+            <h3>{{.Title}}</h3>
+            <p>{{.Text}}</p>
+            <a href="/electrCard/{{.ID}}">Подробнее</a>
+        </div>
+        {{end}}
+    </div>
+
+    <footer>
+       <div style="margin: 0 auto; text-align: center;">
+        <p class="footerText">Иванов Андрей ИУ5-53Б</p>
+        </div>
+    </footer>
+</body>
+</html>
+```
+
+electrolysis_card.html:
+```
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{.electrolysis.Title}}</title>
+    <link rel="stylesheet" href="/resources/styles/main.css">
+    <link rel="stylesheet" href="/resources/styles/order.css">
+    <link rel="stylesheet" href="/resources/styles/cards.css">
+</head>
+
+<body>
+    <header>
+        <div class="logo">electrolysis.com</div>
+        <div>
+            <a class="refToMenu" href="/EL">
+                <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
+            </a>
+        </div>
+    </header>
+
+    <div class="header-text">{{.electrolysis.Title}}</div>
+    <div class="header-line"></div>
+
+    <div class="electrCard-card">
+        <div class="electrCard-header">
+            <img src="{{.electrolysis.Image}}" alt="{{.electrolysis.Title}}">
+            <p class="electrCard-title">{{.electrolysis.Title}}</p>
+        </div>
+        <p class="electrCard-text">{{.electrolysis.Text}}</p>
+    </div>
+
+    <footer>
+         <div style="margin: 0 auto; text-align: center;">
+        <p class="footerText">Иванов Андрей ИУ5-53Б</p>
+        </div>
+    </footer>
+</body>
+</html>
+```
+
+order.css:
+```
+.order-container {
+    max-width: 1200px;
+    margin: 120px auto 100px auto;
+    padding: 20px;
+}
+
+.form-card {
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 30px;
+}
+
+.form-card-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 20px 0;
+    color: #111;
+}
+
+.form-card input[type="email"], 
+.form-card input[type="number"] {
+    width: 100%;
+    height: 35px;
+    padding: 8px;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+.cards-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.card-row {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 20px;
+}
+
+.card-image {
+    flex-shrink: 0;
+    width: 150px;  /* фиксированная ширина для картинки */
+}
+
+.card-image img {
+    width: 50%;
+    height: auto;
+    border-radius: 6px;
+}
+
+.card-info {
+    flex: 1;
+}
+
+.card-input {
+    flex: 1;
+}
+
+.card-input textarea {
+    width: 100%;
+    height: 80px;
+    padding: 10px;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    resize: vertical;
+    box-sizing: border-box;
+}
+```
+
+cards.css:
+```
+/* ---------- Заменить блок .cards ---------- */
+.cards {
+    display: flex;            /* переключаемся на flex */
+    flex-wrap: wrap;          /* включаем перенос строк */
+    justify-content: center;  /* центрируем элементы в каждой строке */
+    gap: 30px;                /* расстояние между карточками по обоим направлениям */
+    padding: 40px 20px;
+}
+
+/* ---------- Заменить блок .card ---------- */
+.card {
+    background-color: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+
+    width: 500px;             /* фиксированная ширина карточки — гарантирует 3 в ряд */
+    box-sizing: border-box;   /* чтобы padding не ломал размер */
+}
+
+        .card img {
+            max-width: 150px;
+            max-height: 150px;
+            margin-bottom: 15px;
+        }
+        .card h3 {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+        .card p {
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 15px;
+        }
+        .card a {
+            text-decoration: none;
+            padding: 8px 14px;
+            background-color: #007BFF;
+            color: #fff;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+.electrCard-card {
+            display: flex;
+            flex-direction: column;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 30px;
+            max-width: 1000px;
+            min-height: 400px;
+            margin: 60px auto;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+.electrCard-header {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    margin-bottom: 30px;
+}
+.electrCard-header img {
+    max-width: 200px;
+    max-height: 200px;
+    border-radius: 8px;
+    flex-shrink: 0;
+}
+.electrCard-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #111;
+}
+.electrCard-text {
+    font-size: 18px;
+    line-height: 1.6;
+    color: #333;
+    margin-top: auto;
+}
+```
+
+main.css:
+```
+body {
+    margin: 0;
+    padding: 80px 0 90px 0; /* увеличил отступы сверху и снизу под новый размер */
+    background-color: #E6F4FA; /* светло-голубой */
+    font-family: Arial, sans-serif;
+}
+
+/* header */
+
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 80px; /* было 60px */
+  background-color: #003366; /* тёмно-синий */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  gap: 15px;
+}
+
+.logo {
+  font-weight: 700;
+  font-size: 24px; /* чуть увеличил */
+  margin-left: 10px;
+  color: #fff;
+}
+
+.refToMenu {
+  font-size: 18px;
+  margin-right: 20px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.header-search {
+  flex-grow: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.header-text {
+    display: none; /* убрали текст */
+}
+
+.header-line {
+    display: none; /* убрали линию */
+}
+
+/* footer */
+
+footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 80px; /* было 60px */
+  background-color: #003366; /* синий */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #ddd;
+  padding: 0 20px;
+}
+
+.footer-line {
+    border-top: 1px solid #ccc;
+    width: 90%;
+    margin: 0 auto;
+    position: absolute;
+    bottom: 90px; /* подняли под увеличенный футер */
+    left: 0;
+    right: 0;
+}
+
+.footerText, .footerNumber {
+  font-size: 16px;
+  margin-right: 40px;
+  color: #ddd;
+}
+
+/* cards */
+
+.card-button:hover {
+    background-color: #f9f9f9;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+.card-button:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.card-button:focus {
+    outline: 2px solid #ccc;
+    outline-offset: 2px;
+}
+
+.card {
+    transition: transform 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+/* search + order button */
+
+.search-input {
+  width: 800px;
+  height: 20px;
+  padding: 12px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.order-button {
+  position: static;
+  font-size: 14px;
+  background-color: #fff; /* заменили оранжевый на белый */
+  color: #111;
+  font-weight: 500;
+  padding: 12px 24px;
+  border-radius: 6px;
+  text-align: center;
+  text-decoration: none;
+  transition: all 0.3s ease;
+  border: 1px solid #ccc;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  margin-right: 20px; /* отодвинули левее от края */
+}
+
+.order-button:hover {
+  background-color: #f9f9f9;
+}
+
+/* --- вынесенные из electrCards.html --- */
+.header-search {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+}
+.header-search form {
+    flex: 1;
+    max-width: 800px;
+}
+.header-search .search-input {
+    width: 100%;
+}
+.header-button {
+    margin-right: 30px;
+}
+```
+
+app.go:
+```
+package pkg
+
+import (
+   "fmt"
+
+   "RIP/internal/app/config"
+   "RIP/internal/app/handler"
+
+   "github.com/gin-gonic/gin"
+   "github.com/sirupsen/logrus"
+)
+
+type Application struct {
+   Config  *config.Config
+   Router  *gin.Engine
+   Handler *handler.Handler
+}
+
+func NewApp(c *config.Config, r *gin.Engine, h *handler.Handler) *Application {
+   return &Application{
+      Config:  c,
+      Router:  r,
+      Handler: h,
+   }
+}
+
+func (a *Application) RunApp() {
+   logrus.Info("Server start up")
+
+   a.Handler.RegisterHandler(a.Router)
+   a.Handler.RegisterStatic(a.Router)
+
+   serverAddress := fmt.Sprintf("%s:%d", a.Config.ServiceHost, a.Config.ServicePort)
+   if err := a.Router.Run(serverAddress); err != nil {
+      logrus.Fatal(err)
+   }
+   logrus.Info("Server down")
+}
+```
+
+consts.go:
+```
+package ds
+
+const (
+	StatusDraft     = 1 // Черновик
+	StatusDeleted   = 2 // Удалён
+	StatusFormed    = 3 // Сформирован
+	StatusCompleted = 4 // Завершён
+	StatusRejected  = 5 // Отклонён
+)
+// Тут еще положим всякие наши абобы
+```
+
+users.go:
+```
+package ds
+
+type Users struct {
+	ID        uint   `gorm:"primaryKey;column:id"`
+	Username  string `gorm:"unique;column:username;size:255;not null"`
+	Password  string `gorm:"column:password;size:255;not null"`
+	Moderator bool   `gorm:"column:moderator;not null"`
+
+	Orders []Orders `gorm:"foreignKey:CreatorID"`
+}
+
+func (Users) TableName() string {
+    return "users"
+}
+```
+
+orderToElectr.go:
+```
+package ds
+
+type OrderToElectr struct {
+	ID              uint         `gorm:"primaryKey;column:id"`
+	OrderID         uint         `gorm:"column:order_id;not null"`
+	ElectrolysisID  uint         `gorm:"column:electrolysis_id;not null"`
+	Description     *string      `gorm:"column:description;type:text"`
+
+	// связи
+	Order       Orders       `gorm:"foreignKey:OrderID"`
+	Electrolysis Electrolysis `gorm:"foreignKey:ElectrolysisID"`
+}
+
+func (OrderToElectr) TableName() string {
+    return "order_to_electr"
+}
+```
+
+orders.go:
+```
+package ds
+
+import "time"
+
+type Orders struct {
+	ID           uint       `gorm:"primaryKey;column:id"`
+	Status       int        `gorm:"column:status;not null"`
+	CreationDate time.Time  `gorm:"column:creation_date;not null"`
+	CreatorID    uint       `gorm:"column:creator_id;not null"`
+	Moderator    *bool      `gorm:"column:moderator"`
+	Charge       *int       `gorm:"column:charge"`
+	Email        *string    `gorm:"column:email;size:255"`
+	Completion   *time.Time `gorm:"column:completion_date"`
+
+	// связи
+	Creator    Users          `gorm:"foreignKey:CreatorID"`
+	ElectrLink []OrderToElectr `gorm:"foreignKey:OrderID"`
+}
+
+func (Orders) TableName() string {
+    return "orders"
+}
+```
+
+electrolysis.go:
+```
+package ds
+
+type Electrolysis struct {
+	ID       uint     `gorm:"primaryKey;column:id"`
+	Title    string   `gorm:"column:title;size:255;not null"`
+	Text     string   `gorm:"column:text;not null"`
+	Image    *string  `gorm:"column:image;size:255"`
+	Status   *bool    `gorm:"column:status"` // true = активна, false = удалена
+	Duration *int     `gorm:"column:duration"` // пример предметного поля (длительность процедуры)
+
+	// связи
+	OrderLinks []OrderToElectr `gorm:"foreignKey:ElectrolysisID"`
+}
+
+func (Electrolysis) TableName() string {
+    return "electrolysis"
+}
+```
+
+order.go:
+```
+package repository
+
+import (
+	"RIP/internal/app/ds"
+	"errors"
+)
+
+func (r *Repository) GetDraftOrder(userID uint) (*ds.Orders, error) {
+	var order ds.Orders
+	err := r.db.Where("creator_id = ? AND status = ?", userID, ds.StatusDraft).First(&order).Error
+	return &order, err
+}
+
+func (r *Repository) CreateOrder(order *ds.Orders) error {
+	return r.db.Create(order).Error
+}
+
+func (r *Repository) AddElectrolysisToOrder(orderID, electrolysisID uint) error {
+	var count int64
+	r.db.Model(&ds.OrderToElectr{}).
+		Where("order_id = ? AND electrolysis_id = ?", orderID, electrolysisID).
+		Count(&count)
+	if count > 0 {
+		return errors.New("already added")
+	}
+
+	link := ds.OrderToElectr{
+		OrderID:        orderID,
+		ElectrolysisID: electrolysisID,
+	}
+	return r.db.Create(&link).Error
+}
+
+func (r *Repository) GetOrderWithElectrolysis(orderID uint) (*ds.Orders, error) {
+	var order ds.Orders
+	err := r.db.Preload("ElectrLink.Electrolysis").First(&order, orderID).Error
+	if err != nil {
+		return nil, err
+	}
+
+	if order.Status == ds.StatusDeleted {
+		return nil, errors.New("order deleted")
+	}
+	return &order, nil
+}
+
+func (r *Repository) LogicalDeleteOrder(orderID uint) error {
+	// SQL UPDATE вместо ORM
+	return r.db.Exec("UPDATE orders SET status = ? WHERE id = ?", ds.StatusDeleted, orderID).Error
+}
+```
+
+repository.go:
+```
+package repository
+
+import (
+   "gorm.io/driver/postgres"
+   "gorm.io/gorm"
+)
+
+type Repository struct {
+   db *gorm.DB
+}
+
+func New(dsn string) (*Repository, error) {
+   db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+   if err != nil {
+      return nil, err
+   }
+   return &Repository{
+      db: db,
+   }, nil
+}
+```
+
+ElectrCard.go:
+```
+package repository
+
+import (
+   "RIP/internal/app/ds"
+   "fmt"
+)
+
+func (r *Repository) GetAllElectrolysis() ([]ds.Electrolysis, error) {
+   var list []ds.Electrolysis
+   err := r.db.Find(&list).Error
+   if err != nil {
+      return nil, err
+   }
+   if len(list) == 0 {
+      return nil, fmt.Errorf("no electrolysis found")
+   }
+   return list, nil
+}
+
+func (r *Repository) SearchElectrolysisByTitle(title string) ([]ds.Electrolysis, error) {
+   var list []ds.Electrolysis
+   err := r.db.Where("title ILIKE ?", "%"+title+"%").Find(&list).Error
+   return list, err
+}
+
+func (r *Repository) GetElectrolysisByID(id int) (*ds.Electrolysis, error) {
+   var e ds.Electrolysis
+   err := r.db.First(&e, id).Error
+   if err != nil {
+      return nil, err
+   }
+   return &e, nil
+}
+```
+
+config.go:
+```
+package config
+
+import (
+	"os"
+	"log"
+	"github.com/joho/godotenv"
+	"github.com/spf13/viper"
+)
+
+type Config struct {
+	ServiceHost string
+	ServicePort int
+}
+
+func NewConfig() (*Config, error) {
+	var err error
+
+	configName := "config"
+	_ = godotenv.Load()
+	if os.Getenv("CONFIG_NAME") != "" {
+		configName = os.Getenv("CONFIG_NAME")
+	}
+
+	viper.SetConfigName(configName)
+	viper.SetConfigType("toml")
+	viper.AddConfigPath("config")
+	viper.AddConfigPath(".")
+	viper.WatchConfig()
+
+	err = viper.ReadInConfig()
+	if err != nil {
+		return nil, err
+	}
+
+	cfg := &Config{}           // создаем объект конфига
+	err = viper.Unmarshal(cfg) // читаем информацию из файла,
+	// конвертируем и затем кладем в нашу переменную cfg
+	if err != nil {
+		return nil, err
+	}
+
+	log.Println("config parsed")
+
+	return cfg, nil
+}
+```
+
+handler.go:
+```
+package handler
+
+import (
+	"RIP/internal/app/repository"
+
+	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
+)
+
+type Handler struct {
+	Repository *repository.Repository
+}
+
+func NewHandler(r *repository.Repository) *Handler {
+	return &Handler{
+		Repository: r,
+	}
+}
+
+func (h *Handler) RegisterHandler(router *gin.Engine) {
+	// Страница со всеми услугами
+	router.GET("/EL", h.GetAllElectrolysis)
+	
+	// Страница отдельной услуги
+	router.GET("/electrCard/:id",h.GetElectrolysisByID)
+
+	// Добавление услуги в текущую заявку (черновик)
+	router.POST("/order/add/:electr_id",h.AddElectrolysisToOrder)
+
+	// Просмотр текущей заявки
+	router.GET("/order/:order_id",h.GetOrder)
+
+	// Логическое удаление заявки
+	router.POST("/order/:order_id/delete", h.DeleteOrder)
+}
+
+func (h *Handler) RegisterStatic(router *gin.Engine) {
+	router.LoadHTMLGlob("templates/*")
+	router.Static("/resources","./resources")
+}
+
+func (h *Handler) errorHandler(ctx *gin.Context, errorStatusCode int, err error) {
+	logrus.Error(err.Error())
+	ctx.JSON(errorStatusCode, gin.H{
+		// Replace the non-breaking space with a regular space
+		"status": "error", 
+		"description": err.Error(),
+	})
+}
+```
+
+order.go:
+```
+package handler
+
+import (
+	"RIP/internal/app/ds"
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+)
+
+const hardcodedUserID = 1
+
+func (h *Handler) AddElectrolysisToOrder(c *gin.Context) {
+	electrID, _ := strconv.Atoi(c.Param("electr_id"))
+
+	order, err := h.Repository.GetDraftOrder(hardcodedUserID)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		newOrder := ds.Orders{
+			CreatorID:    hardcodedUserID,
+			Status:       ds.StatusDraft,
+			CreationDate: time.Now(),
+		}
+		if err := h.Repository.CreateOrder(&newOrder); err != nil {
+			h.errorHandler(c, http.StatusInternalServerError, err)
+			return
+		}
+		order = &newOrder
+	}
+
+	_ = h.Repository.AddElectrolysisToOrder(order.ID, uint(electrID))
+	c.Redirect(http.StatusFound, "/EL")
+}
+
+func (h *Handler) GetOrder(c *gin.Context) {
+	orderID, _ := strconv.Atoi(c.Param("order_id"))
+	order, err := h.Repository.GetOrderWithElectrolysis(uint(orderID))
+	if err != nil {
+		h.errorHandler(c, http.StatusNotFound, err)
+		return
+	}
+
+	if len(order.ElectrLink) == 0 {
+		h.errorHandler(c, http.StatusForbidden, errors.New("empty order"))
+		return
+	}
+
+	c.HTML(http.StatusOK, "order.html", gin.H{"order": order})
+}
+
+func (h *Handler) DeleteOrder(c *gin.Context) {
+	id, _ := strconv.Atoi(c.Param("order_id"))
+	if err := h.Repository.LogicalDeleteOrder(uint(id)); err != nil {
+		h.errorHandler(c, http.StatusInternalServerError, err)
+		return
+	}
+	c.Redirect(http.StatusFound, "/EL")
+}
+```
+
+electrolysis.go:
+```
+package handler
+
+import (
+	"RIP/internal/app/ds"
+	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+)
+
+func (h *Handler) GetAllElectrolysis(ctx *gin.Context) {
+	query := ctx.Query("query")
+	var list []ds.Electrolysis
+	var err error
+
+	if query == "" {
+		list, err = h.Repository.GetAllElectrolysis()
+	} else {
+		list, err = h.Repository.SearchElectrolysisByTitle(query)
+	}
+
+	if err != nil {
+		h.errorHandler(ctx, http.StatusInternalServerError, err)
+		return
+	}
+
+	order, err := h.Repository.GetDraftOrder(hardcodedUserID)
+	var count int
+	if err == nil && order != nil {
+		full, _ := h.Repository.GetOrderWithElectrolysis(order.ID)
+		count = len(full.ElectrLink)
+	}
+
+	ctx.HTML(http.StatusOK, "electrolysisMainPage.html", gin.H{
+		"electrolysis": list,
+		"query":        query,
+		"count":        count,
+	})
+}
+
+func (h *Handler) GetElectrolysisByID(ctx *gin.Context) {
+	id, _ := strconv.Atoi(ctx.Param("id"))
+	e, err := h.Repository.GetElectrolysisByID(id)
+	if err != nil {
+		h.errorHandler(ctx, http.StatusInternalServerError, err)
+		return
+	}
+	ctx.HTML(http.StatusOK, "electrolysis_card.html", gin.H{"electrolysis": e})
+}
+```
+
+dsn.go:
+```
+package dsn
+
+import (
+	"fmt"
+	"os"
+)
+
+func FromEnv() string {
+	host := os.Getenv("DB_HOST")
+	if host == "" {
+		return ""
+	}
+	port := os.Getenv("DB_PORT")
+	user := os.Getenv("DB_USER")
+	pass := os.Getenv("DB_PASS")
+	dbname := os.Getenv("DB_NAME")
+	// И вот мы возвращаем dsn, который необходим для подключения к БД
+	return fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable", host, port, user, pass, dbname)
+}
+```
+
+main.go:
+```
+package main
+
+import (
+	"RIP/internal/app/config"
+	"RIP/internal/app/dsn"
+	"RIP/internal/app/handler"
+	"RIP/internal/app/repository"
+	"RIP/internal/pkg"
+	"fmt"
+
+	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
+)
+
+func main() {
+	router := gin.Default()
+	conf, err := config.NewConfig()
+	if err != nil {
+		logrus.Fatalf("error loading config: %v", err)
+	}
+
+	postgresString := dsn.FromEnv()
+	fmt.Println(postgresString)
+
+	rep, errRep := repository.New(postgresString)
+	if errRep != nil {
+		logrus.Fatalf("error initializing repository: %v", errRep)
+	}
+
+	hand := handler.NewHandler(rep)
+
+	application := pkg.NewApp(conf, router, hand)
+	application.RunApp()
+}
+```
+
+main.go:
+```
+package main
+
+import (
+	"RIP/internal/app/ds"
+	"RIP/internal/app/dsn"
+	"log"
+	"github.com/joho/godotenv"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+)
+
+func main() {
+	_ = godotenv.Load()
+
+	db, err := gorm.Open(postgres.Open(dsn.FromEnv()), &gorm.Config{})
+	if err != nil {
+		panic("failed to connect database")
+	}
+
+	// Мигрируем только существующие структуры
+	err = db.AutoMigrate(
+		&ds.Users{},
+		&ds.Orders{},
+		&ds.Electrolysis{},
+		&ds.OrderToElectr{},
+	)
+	if err != nil {
+		panic("cant migrate db")
+	}
+	log.Println("MIGRATION SUCCESS")
+}
+```
+
+Также у меня есть файл .env:
+```
+DB_HOST=localhost
+DB_PORT=5433
+DB_USER=root
+DB_PASS=root
+DB_NAME=electrolysis
+```
+Еще есть файл docker-compose.yml, где я поднимаю базу данных
+```
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: web_postgres
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5433:5432"   # наружу доступ на порт 5433
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  adminer:
+    image: adminer:latest
+    container_name: web_adminer
+    depends_on:
+      - postgres
+    ports:
+      - "8081:8080"
+
+volumes:
+  postgres_data:
+```

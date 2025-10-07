@@ -46,6 +46,17 @@
     padding: 20px;
 }
 
+.card-image {
+    flex-shrink: 0;
+    width: 150px;  /* фиксированная ширина для картинки */
+}
+
+.card-image img {
+    width: 50%;
+    height: auto;
+    border-radius: 6px;
+}
+
 .card-info {
     flex: 1;
 }

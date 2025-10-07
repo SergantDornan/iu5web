@@ -2,9 +2,8 @@ package config
 
 import (
 	"os"
-
+	"log"
 	"github.com/joho/godotenv"
-	"github.com/sirupsen/logrus"
 	"github.com/spf13/viper"
 )
 
@@ -40,7 +39,7 @@ func NewConfig() (*Config, error) {
 		return nil, err
 	}
 
-	log.Info("config parsed")
+	log.Println("config parsed")
 
 	return cfg, nil
 }

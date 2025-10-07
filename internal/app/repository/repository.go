@@ -1,9 +1,6 @@
 package repository
 
 import (
-   "fmt"
-   "strings"
-
    "gorm.io/driver/postgres"
    "gorm.io/gorm"
 )
@@ -13,12 +10,10 @@ type Repository struct {
 }
 
 func New(dsn string) (*Repository, error) {
-   db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{}) // подключаемся к БД
+   db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
    if err != nil {
       return nil, err
    }
-
-   // Возвращаем объект Repository с подключенной базой данных
    return &Repository{
       db: db,
    }, nil

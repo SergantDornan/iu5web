@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
     <title>Составление заявки</title>
-    <link rel="stylesheet" href="/styles/main.css">
-    <link rel="stylesheet" href="/styles/order.css">
-    <link rel="stylesheet" href="/styles/cards.css">
+    <link rel="stylesheet" href="/resources/styles/main.css">
+    <link rel="stylesheet" href="/resources/styles/order.css">
+    <link rel="stylesheet" href="/resources/styles/cards.css">
 </head>
 
 <body>
@@ -31,24 +31,33 @@
             <p class="form-card-title">Заряд аккумулятора (в мАч)</p>
             <input type="number" placeholder="Введите заряд">
         </div>
+
         <div class="cards-wrapper">
-            {{range .order.ElectrCards}}
-            <div class="card-row">
-                <div class="card-info">
-                    <p class="card-title">{{.Title}}</p>
-                    <a class="card-button" href="/electrCard/{{ .ID }}">Подробнее</a>
-                </div>
-                <div class="card-input">
-                    <textarea placeholder="Введите текст"></textarea>
-                </div>
+        {{range .order.ElectrLink}}
+        <div class="card-row">
+            <div class="card-image">
+                {{if .Electrolysis.Image}}
+                <img src="{{.Electrolysis.Image}}" alt="{{.Electrolysis.Title}}">
+                {{end}}
             </div>
-            {{end}}
+            <div class="card-info">
+                <p class="card-title">{{.Electrolysis.Title}}</p>
+                <a class="card-button" href="/electrCard/{{.Electrolysis.ID}}">Подробнее</a>
+            </div>
+            <div class="card-input">
+                <textarea placeholder="Введите текст">{{with .Description}}{{.}}{{end}}</textarea>
+            </div>
         </div>
+        {{else}}
+        <p>В заявке нет услуг.</p>
+        {{end}}
+        </div>
+
     </div>
 
     <footer>
          <div style="margin: 0 auto; text-align: center;">
-        <p class="footerText">Иванов Андрей ИУ5-53Б</p>
+            <p class="footerText">Иванов Андрей ИУ5-53Б</p>
         </div>
     </footer>
 
