@@ -11,12 +11,15 @@
     
     <header>
         <div class="logo">electrolysis.com</div>
-        <div>
-            <a class="refToMenu" href="/EL">
+    </header>
+
+    <div class="header-subbar">
+        <div class="refToMenu">
+            <a href="/EL">
                 <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
             </a>
         </div>
-    </header>
+    </div>
 
     <div class="header-text">Составление заявки</div>
     <div class="header-line"></div>
@@ -27,9 +30,42 @@
             <p class="form-card-title">Введите email</p>
             <input type="email" placeholder="Введите ваш email">
         </div>
+
+        <!-- Заряд аккумулятора -->
         <div class="form-card">
-            <p class="form-card-title">Заряд аккумулятора (в мАч)</p>
+            <p class="form-card-title">Заряд аккумулятора (мАч)</p>
             <input type="number" placeholder="Введите заряд">
+        </div>
+
+        <!-- Новые параметры -->
+        <div class="form-card">
+            <p class="form-card-title">Температура раствора (°C)</p>
+            <input type="number" step="0.1" placeholder="Введите температуру">
+        </div>
+
+        <div class="form-card">
+            <p class="form-card-title">Время электролиза (мин)</p>
+            <input type="number" placeholder="Введите время">
+        </div>
+
+        <div class="form-card">
+            <p class="form-card-title">Напряжение (В)</p>
+            <input type="number" step="0.1" placeholder="Введите напряжение">
+        </div>
+
+        <div class="form-card">
+            <p class="form-card-title">Кислотный раствор</p>
+            <input type="checkbox">
+        </div>
+
+        <div class="form-card">
+            <p class="form-card-title">Мешать раствор</p>
+            <input type="checkbox">
+        </div>
+
+        <div class="form-card">
+            <p class="form-card-title">Расстояние между электродами (мм)</p>
+            <input type="number" step="0.1" placeholder="Введите расстояние">
         </div>
 
         <div class="cards-wrapper">

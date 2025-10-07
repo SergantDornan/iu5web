@@ -14,12 +14,15 @@ order.html:
     
     <header>
         <div class="logo">electrolysis.com</div>
-        <div>
-            <a class="refToMenu" href="/EL">
+    </header>
+
+    <div class="header-subbar">
+        <div class="refToMenu">
+            <a href="/EL">
                 <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
             </a>
         </div>
-    </header>
+    </div>
 
     <div class="header-text">Составление заявки</div>
     <div class="header-line"></div>
@@ -30,9 +33,42 @@ order.html:
             <p class="form-card-title">Введите email</p>
             <input type="email" placeholder="Введите ваш email">
         </div>
+
+        <!-- Заряд аккумулятора -->
         <div class="form-card">
-            <p class="form-card-title">Заряд аккумулятора (в мАч)</p>
+            <p class="form-card-title">Заряд аккумулятора (мАч)</p>
             <input type="number" placeholder="Введите заряд">
+        </div>
+
+        <!-- Новые параметры -->
+        <div class="form-card">
+            <p class="form-card-title">Температура раствора (°C)</p>
+            <input type="number" step="0.1" placeholder="Введите температуру">
+        </div>
+
+        <div class="form-card">
+            <p class="form-card-title">Время электролиза (мин)</p>
+            <input type="number" placeholder="Введите время">
+        </div>
+
+        <div class="form-card">
+            <p class="form-card-title">Напряжение (В)</p>
+            <input type="number" step="0.1" placeholder="Введите напряжение">
+        </div>
+
+        <div class="form-card">
+            <p class="form-card-title">Кислотный раствор</p>
+            <input type="checkbox">
+        </div>
+
+        <div class="form-card">
+            <p class="form-card-title">Мешать раствор</p>
+            <input type="checkbox">
+        </div>
+
+        <div class="form-card">
+            <p class="form-card-title">Расстояние между электродами (мм)</p>
+            <input type="number" step="0.1" placeholder="Введите расстояние">
         </div>
 
         <div class="cards-wrapper">
@@ -82,16 +118,23 @@ electrolysisMainPage.html:
 <body>
     <header>
         <div class="logo">electrolysis.com</div>
+    </header>
+
+    <!-- Под хедером: поиск, кнопка домой, счетчик услуг -->
+    <div class="header-subbar">
+        <div class="refToMenu">
+            <a href="/EL">
+                <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
+            </a>
+        </div>
+
         <div class="header-search">
             <form action="/EL" method="GET">
                 <input class="search-input" type="text" name="query" placeholder="Введите запрос" value="{{ .query }}">
             </form>
         </div>
-        <div class="header-button">
-            <span style="color:white; margin-right:15px;">Услуг: {{.count}}</span>
-            <a class="card-button order-button" href="/order/1">Корзина</a>
-        </div>
-    </header>
+
+    </div>
 
     <div class="header-text">Наши услуги</div>
     <div class="header-line"></div>
@@ -106,6 +149,10 @@ electrolysisMainPage.html:
         </div>
         {{end}}
     </div>
+<div class="order-counter">
+    <span>Услуг: {{.count}}</span>
+    <a class="card-button order-button" href="/order/1">Корзина</a>
+</div>
 
     <footer>
        <div style="margin: 0 auto; text-align: center;">
@@ -130,12 +177,18 @@ electrolysis_card.html:
 <body>
     <header>
         <div class="logo">electrolysis.com</div>
-        <div>
-            <a class="refToMenu" href="/EL">
+    </header>
+
+    <!-- Под хедером: поиск, кнопка домой, счетчик услуг -->
+    <div class="header-subbar">
+        <div class="refToMenu">
+            <a href="/EL">
                 <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
             </a>
         </div>
-    </header>
+
+       
+    </div>
 
     <div class="header-text">{{.electrolysis.Title}}</div>
     <div class="header-line"></div>
@@ -147,6 +200,7 @@ electrolysis_card.html:
         </div>
         <p class="electrCard-text">{{.electrolysis.Text}}</p>
     </div>
+
 
     <footer>
          <div style="margin: 0 auto; text-align: center;">
@@ -485,6 +539,36 @@ footer {
 .header-button {
     margin-right: 30px;
 }
+
+/* Кнопка корзины справа, вне хедера */
+.order-counter {
+    position: fixed;
+    top: 100px;       /* чуть ниже хедера */
+    right: 20px;      /* отступ от правого края */
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #003366;
+    padding: 10px 15px;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    color: #fff;
+    z-index: 999;
+}
+
+.order-counter .card-button {
+    background-color: #fff;
+    color: #111;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 8px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+}
+
+.order-counter .card-button:hover {
+    background-color: #f9f9f9;
+}
 ```
 
 app.go:
@@ -587,18 +671,25 @@ package ds
 
 import "time"
 
+
 type Orders struct {
-	ID           uint       `gorm:"primaryKey;column:id"`
-	Status       int        `gorm:"column:status;not null"`
-	CreationDate time.Time  `gorm:"column:creation_date;not null"`
-	CreatorID    uint       `gorm:"column:creator_id;not null"`
-	Moderator    *bool      `gorm:"column:moderator"`
-	Charge       *int       `gorm:"column:charge"`
-	Email        *string    `gorm:"column:email;size:255"`
-	Completion   *time.Time `gorm:"column:completion_date"`
+	ID                uint       `gorm:"primaryKey;column:id"`
+	Status            int        `gorm:"column:status;not null"`
+	CreationDate      time.Time  `gorm:"column:creation_date;not null"`
+	CreatorID         uint       `gorm:"column:creator_id;not null"`
+	Moderator         *bool      `gorm:"column:moderator"`
+	Charge            *int       `gorm:"column:charge"`                  // Заряд аккумулятора (мАч)
+	Email             *string    `gorm:"column:email;size:255"`         // Email
+	Completion        *time.Time `gorm:"column:completion_date"`        // Дата завершения заявки
+	Temperature       *float64   `gorm:"column:temperature"`            // Температура раствора (°C)
+	ElectrolysisTime  *int       `gorm:"column:electrolysis_time"`      // Время электролиза (мин)
+	Voltage           *float64   `gorm:"column:voltage"`                // Напряжение (В)
+	AcidicSolution    *bool      `gorm:"column:acidic_solution"`        // Кислотный раствор
+	Stirring          *bool      `gorm:"column:stirring"`               // Мешать раствор
+	ElectrodeDistance *float64   `gorm:"column:electrode_distance"`     // Расстояние между электродами (мм)
 
 	// связи
-	Creator    Users          `gorm:"foreignKey:CreatorID"`
+	Creator    Users           `gorm:"foreignKey:CreatorID"`
 	ElectrLink []OrderToElectr `gorm:"foreignKey:OrderID"`
 }
 

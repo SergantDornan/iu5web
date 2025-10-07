@@ -158,3 +158,33 @@ footer {
 .header-button {
     margin-right: 30px;
 }
+
+/* Кнопка корзины справа, вне хедера */
+.order-counter {
+    position: fixed;
+    top: 100px;       /* чуть ниже хедера */
+    right: 20px;      /* отступ от правого края */
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #003366;
+    padding: 10px 15px;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    color: #fff;
+    z-index: 999;
+}
+
+.order-counter .card-button {
+    background-color: #fff;
+    color: #111;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 8px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+}
+
+.order-counter .card-button:hover {
+    background-color: #f9f9f9;
+}

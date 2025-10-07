@@ -1,0 +1,19 @@
+
+Добавление 
+
+INSERT INTO electrolysis (title, text, status, duration) VALUES
+('Электролиз серебра', 'Электролиз раствора нитрата серебра с осаждением серебра на катоде.', TRUE, 35);
+SELECT * FROM electrolysis;
+
+
+Показать в БД результаты логического удаления и новую заявку
+
+SELECT * FROM orders;
+SELECT * FROM order_to_electr;
+
+
+
+Изменить поля по теме в заявке и м-м и показать в приложении
+
+UPDATE orders SET charge = 3000, email='andrew_new@example.com' WHERE id = 1;
+UPDATE order_to_electr SET description='Новая пометка для услуги' WHERE id = 1;

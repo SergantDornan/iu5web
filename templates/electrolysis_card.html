@@ -10,12 +10,18 @@
 <body>
     <header>
         <div class="logo">electrolysis.com</div>
-        <div>
-            <a class="refToMenu" href="/EL">
+    </header>
+
+    <!-- Под хедером: поиск, кнопка домой, счетчик услуг -->
+    <div class="header-subbar">
+        <div class="refToMenu">
+            <a href="/EL">
                 <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
             </a>
         </div>
-    </header>
+
+       
+    </div>
 
     <div class="header-text">{{.electrolysis.Title}}</div>
     <div class="header-line"></div>
@@ -27,6 +33,7 @@
         </div>
         <p class="electrCard-text">{{.electrolysis.Text}}</p>
     </div>
+
 
     <footer>
          <div style="margin: 0 auto; text-align: center;">

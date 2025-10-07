@@ -10,16 +10,23 @@
 <body>
     <header>
         <div class="logo">electrolysis.com</div>
+    </header>
+
+    <!-- Под хедером: поиск, кнопка домой, счетчик услуг -->
+    <div class="header-subbar">
+        <div class="refToMenu">
+            <a href="/EL">
+                <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
+            </a>
+        </div>
+
         <div class="header-search">
             <form action="/EL" method="GET">
                 <input class="search-input" type="text" name="query" placeholder="Введите запрос" value="{{ .query }}">
             </form>
         </div>
-        <div class="header-button">
-            <span style="color:white; margin-right:15px;">Услуг: {{.count}}</span>
-            <a class="card-button order-button" href="/order/1">Корзина</a>
-        </div>
-    </header>
+
+    </div>
 
     <div class="header-text">Наши услуги</div>
     <div class="header-line"></div>
@@ -34,6 +41,10 @@
         </div>
         {{end}}
     </div>
+<div class="order-counter">
+    <span>Услуг: {{.count}}</span>
+    <a class="card-button order-button" href="/order/1">Корзина</a>
+</div>
 
     <footer>
        <div style="margin: 0 auto; text-align: center;">
