@@ -2,19 +2,12 @@ package repository
 
 import (
    "RIP/internal/app/ds"
-   "fmt"
 )
 
 func (r *Repository) GetAllElectrolysis() ([]ds.Electrolysis, error) {
    var list []ds.Electrolysis
    err := r.db.Find(&list).Error
-   if err != nil {
-      return nil, err
-   }
-   if len(list) == 0 {
-      return nil, fmt.Errorf("no electrolysis found")
-   }
-   return list, nil
+   return list, err
 }
 
 func (r *Repository) SearchElectrolysisByTitle(title string) ([]ds.Electrolysis, error) {

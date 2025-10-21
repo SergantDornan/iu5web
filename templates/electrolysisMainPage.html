@@ -10,19 +10,20 @@
 <body>
     <header>
         <div class="logo">electrolysis.com</div>
-    </header>
-
-    <!-- Под хедером: поиск, кнопка домой, счетчик услуг -->
-    <div class="header-subbar">
         <div class="refToMenu">
             <a href="/EL">
                 <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
             </a>
         </div>
+    </header>
+
+    <!-- Под хедером: поиск, кнопка домой, счетчик услуг -->
+    <div class="header-subbar">
+        
 
         <div class="header-search">
             <form action="/EL" method="GET">
-                <input class="search-input" type="text" name="query" placeholder="Введите запрос" value="{{ .query }}">
+                <input class="search-input" type="text" name="query" placeholder="Поиск по услугам электролиза" value="{{ .query }}">
             </form>
         </div>
 
@@ -37,13 +38,24 @@
             <img src="{{.Image}}" alt="{{.Title}}">
             <h3>{{.Title}}</h3>
             <p>{{.Text}}</p>
+            {{if .BaseTime}}<p>Базовое время: {{.BaseTime}} мин.</p>{{end}}
+            {{if .BaseVoltage}}<p>Базовое напряжение: {{.BaseVoltage}} В.</p>{{end}}
+            {{if .MaterialCoefficient}}<p>Коэффициент материала: {{.MaterialCoefficient}}</p>{{end}}
             <a href="/electrCard/{{.ID}}">Подробнее</a>
         </div>
         {{end}}
     </div>
 <div class="order-counter">
     <span>Услуг: {{.count}}</span>
-    <a class="card-button order-button" href="/order/1">Корзина</a>
+    {{if .order}}
+    <a class="order-button" href="/ElectrolisysOrder/{{.order.ID}}">
+        <img src="http://localhost:9000/images/cart.png" alt="Корзина" style="height: 35px; vertical-align: middle;">
+    </a>
+    {{else}}
+    <a class="order-button" href="#">
+        <img src="http://localhost:9000/images/cart.png" alt="Корзина" style="height: 35px; vertical-align: middle;">
+    </a>
+    {{end}}
 </div>
 
     <footer>

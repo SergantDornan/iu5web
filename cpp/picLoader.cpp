@@ -7,7 +7,7 @@ int main(int argc, char* argv[]){
 		return 1;
 	}
 	std::string name(argv[1]);
-	std::string cmd = "mc cp ./" + name + " local/factors/Images/" + name;
+	std::string cmd = "mc cp ./" + name + " local/images/" + name;
 	int code = system(cmd.c_str());
 	if(code == 0) std::cout << "SUCCESS" << std::endl; 
 	return 0;

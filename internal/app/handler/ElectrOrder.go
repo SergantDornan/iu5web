@@ -10,14 +10,12 @@ import (
 	"gorm.io/gorm"
 )
 
-const hardcodedUserID = 1
-
 func (h *Handler) AddElectrolysisToOrder(c *gin.Context) {
 	electrID, _ := strconv.Atoi(c.Param("electr_id"))
 
 	order, err := h.Repository.GetDraftOrder(hardcodedUserID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		newOrder := ds.Orders{
+		newOrder := ds.ElectrOrders{
 			CreatorID:    hardcodedUserID,
 			Status:       ds.StatusDraft,
 			CreationDate: time.Now(),

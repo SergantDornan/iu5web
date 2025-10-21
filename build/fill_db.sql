@@ -2,34 +2,38 @@ TRUNCATE TABLE order_to_electr, orders, electrolysis, users RESTART IDENTITY CAS
 
 INSERT INTO users (username, password, moderator)
 VALUES
-('admin', 'admin123', TRUE),
-('andrew', 'pass123', FALSE),
-('testuser', 'testpass', FALSE);
+('admin', 'admin123', TRUE),      -- id = 1
+('andrew', 'pass123', FALSE),     -- id = 2
+('testuser', 'testpass', FALSE); -- id = 3
 
 
-INSERT INTO electrolysis (title, text, image, status, duration)
+INSERT INTO electrolysis (title, text, image, status, base_time, base_voltage, material_coefficient)
 VALUES
-('Электролиз меди', 'Процесс электролиза медного купороса (CuSO₄) с выделением меди на катоде.', 'http://localhost:9000/images/card1.png', TRUE, 45),
-('Электролиз воды', 'Разложение воды на водород и кислород при пропускании тока через раствор электролита.', 'http://localhost:9000/images/card2.png', TRUE, 30),
-('Электролиз алюминия', 'Электролитическое получение алюминия из оксида Al₂O₃, растворенного в криолите.', 'http://localhost:9000/images/card3.png', TRUE, 60),
-('Электролиз хлорида натрия', 'Электролиз раствора NaCl для получения хлора, водорода и гидроксида натрия.', 'http://localhost:9000/images/card4.jpg', TRUE, 40),
-('Электрополировка стали', 'Удаление неровностей и загрязнений с поверхности металлических изделий.', 'http://localhost:9000/images/card1.png', TRUE, 50);
+('Электролиз меди', 'Процесс электролиза медного купороса (CuSO₄) с выделением меди на катоде.', 'http://localhost:9000/images/card1.png', TRUE, 45, 5.0, 1.25),
+('Электролиз воды', 'Разложение воды на водород и кислород.', 'http://localhost:9000/images/card2.png', TRUE, 30, 3.0, 0.95),
+('Электролиз алюминия', 'Получение алюминия из оксида Al₂O₃, растворенного в криолите.', 'http://localhost:9000/images/card3.png', TRUE, 60, 4.5, 1.75),
+('Электролиз хлорида натрия', 'Получение хлора, водорода и гидроксида натрия.', 'http://localhost:9000/images/card4.jpg', TRUE, 40, 3.5, 1.10),
+('Электрополировка стали', 'Удаление неровностей с поверхности изделий.', 'http://localhost:9000/images/card1.png', TRUE, 50, 6.0, 1.40);
 
 
-INSERT INTO orders 
-(status, creation_date, creator_id, moderator, charge, email, temperature, electrolysis_time, voltage, acidic_solution, stirring, electrode_distance)
-VALUES
-(3, NOW(), 2, FALSE, 2500, 'andrew@example.com', 25.5, 60, 12.5, TRUE, TRUE, 5.0),
-(1, NOW(), 3, FALSE, NULL, 'testuser@example.com', 20.0, 30, 5.0, FALSE, FALSE, 3.2),
-(2, NOW(), 3, FALSE, 1800, 'testuser@example.com', 22.0, 45, 10.0, TRUE, FALSE, 4.0);  -- удаленная(status = 2)
+-- Order ID 1: Сформированный заказ для пользователя 2
+INSERT INTO orders (status, creation_date, creator_id, email, temperature, electrolysis_time, voltage, acidic_solution, stirring, electrode_distance) 
+VALUES (3, NOW(), 2, 'andrew@example.com', 25.5, 60, 12.5, TRUE, TRUE, 5.0);
+
+-- Order ID 2: Черновик для пользователя 1 (наш захардкоженный пользователь)
+INSERT INTO orders (status, creation_date, creator_id) 
+VALUES (1, NOW(), 1);
+
+-- Order ID 3: Удаленный заказ для пользователя 3
+INSERT INTO orders (status, creation_date, creator_id) 
+VALUES (2, NOW(), 3);
 
 
--- связи
-INSERT INTO order_to_electr (order_id, electrolysis_id, description)
-VALUES
-(1, 1, 'Требуется провести анализ качества меди после электролиза.'), -- можно посмотреть
-(1, 5, 'Включить дополнительную полировку образца.'), -- можно посмотреть
-(2, 2, 'Пробный электролиз воды в лаборатории.'), -- можно посмотреть
-(3, 2, 'Удалённая услуга для демонстрации логического удаления.'), -- связь с удаленной
-(3, 5, 'Ещё одна удалённая услуга для демонстрации.'); -- связь с удаленной
+-- Связываем услуги с заказами
+-- Две услуги для сформированного заказа (ID 1)
+INSERT INTO order_to_electr (order_id, electrolysis_id, description) VALUES (1, 1, 'Требуется провести анализ качества меди после электролиза.');
+INSERT INTO order_to_electr (order_id, electrolysis_id, description) VALUES (1, 5, 'Включить дополнительную полировку образца.');
 
+-- Две услуги для черновика (ID 2) нашего пользователя
+INSERT INTO order_to_electr (order_id, electrolysis_id, description) VALUES (2, 2, 'Пробный электролиз воды в лаборатории.');
+INSERT INTO order_to_electr (order_id, electrolysis_id, description) VALUES (2, 3, 'Добавить получение алюминия в заказ.');

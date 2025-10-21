@@ -7,6 +7,8 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
+const hardcodedUserID = 1
+
 type Handler struct {
 	Repository *repository.Repository
 }
@@ -28,10 +30,10 @@ func (h *Handler) RegisterHandler(router *gin.Engine) {
 	router.POST("/order/add/:electr_id",h.AddElectrolysisToOrder)
 
 	// Просмотр текущей заявки
-	router.GET("/order/:order_id",h.GetOrder)
+	router.GET("/ElectrolisysOrder/:order_id",h.GetOrder)
 
 	// Логическое удаление заявки
-	router.POST("/order/:order_id/delete", h.DeleteOrder)
+	router.POST("/ElectrolisysOrder/:order_id/delete", h.DeleteOrder)
 }
 
 func (h *Handler) RegisterStatic(router *gin.Engine) {

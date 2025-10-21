@@ -27,14 +27,18 @@ func (h *Handler) GetAllElectrolysis(ctx *gin.Context) {
 	order, err := h.Repository.GetDraftOrder(hardcodedUserID)
 	var count int
 	if err == nil && order != nil {
-		full, _ := h.Repository.GetOrderWithElectrolysis(order.ID)
-		count = len(full.ElectrLink)
+		// Загружаем полный заказ со связями для точного подсчета
+		fullOrder, err := h.Repository.GetOrderWithElectrolysis(order.ID)
+		if err == nil && fullOrder != nil {
+			count = len(fullOrder.ElectrLink)
+		}
 	}
 
 	ctx.HTML(http.StatusOK, "electrolysisMainPage.html", gin.H{
 		"electrolysis": list,
 		"query":        query,
 		"count":        count,
+		"order":        order,
 	})
 }
 

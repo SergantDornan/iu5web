@@ -1,3 +1,4 @@
+// ds/consts.go
 package ds
 
 const (
@@ -7,4 +8,3 @@ const (
 	StatusCompleted = 4 // Завершён
 	StatusRejected  = 5 // Отклонён
 )
-// Тут еще положим всякие наши абобы

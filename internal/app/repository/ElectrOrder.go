@@ -5,13 +5,13 @@ import (
 	"errors"
 )
 
-func (r *Repository) GetDraftOrder(userID uint) (*ds.Orders, error) {
-	var order ds.Orders
+func (r *Repository) GetDraftOrder(userID uint) (*ds.ElectrOrders, error) {
+	var order ds.ElectrOrders
 	err := r.db.Where("creator_id = ? AND status = ?", userID, ds.StatusDraft).First(&order).Error
 	return &order, err
 }
 
-func (r *Repository) CreateOrder(order *ds.Orders) error {
+func (r *Repository) CreateOrder(order *ds.ElectrOrders) error {
 	return r.db.Create(order).Error
 }
 
@@ -31,9 +31,10 @@ func (r *Repository) AddElectrolysisToOrder(orderID, electrolysisID uint) error 
 	return r.db.Create(&link).Error
 }
 
-func (r *Repository) GetOrderWithElectrolysis(orderID uint) (*ds.Orders, error) {
-	var order ds.Orders
-	err := r.db.Preload("ElectrLink.Electrolysis").First(&order, orderID).Error
+func (r *Repository) GetOrderWithElectrolysis(orderID uint) (*ds.ElectrOrders, error) {
+	var order ds.ElectrOrders
+	// Обновлено: Добавлена предзагрузка Creator и Moderator
+	err := r.db.Preload("ElectrLink.Electrolysis").Preload("Creator").Preload("Moderator").First(&order, orderID).Error
 	if err != nil {
 		return nil, err
 	}

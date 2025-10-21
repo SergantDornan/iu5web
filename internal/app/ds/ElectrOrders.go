@@ -3,15 +3,15 @@ package ds
 import "time"
 
 
-type Orders struct {
+type ElectrOrders struct {
 	ID                uint       `gorm:"primaryKey;column:id"`
 	Status            int        `gorm:"column:status;not null"`
 	CreationDate      time.Time  `gorm:"column:creation_date;not null"`
 	CreatorID         uint       `gorm:"column:creator_id;not null"`
-	Moderator         *bool      `gorm:"column:moderator"`
-	Charge            *int       `gorm:"column:charge"`                  // Заряд аккумулятора (мАч)
+	ModeratorID       *uint      `gorm:"column:moderator_id"`           // Ссылка на ID модератора
+	CompletionDate    *time.Time `gorm:"column:completion_date"`        // Дата завершения заявки
 	Email             *string    `gorm:"column:email;size:255"`         // Email
-	Completion        *time.Time `gorm:"column:completion_date"`        // Дата завершения заявки
+	Charge            *int       `gorm:"column:charge"`                  // Заряд аккумулятора (мАч)
 	Temperature       *float64   `gorm:"column:temperature"`            // Температура раствора (°C)
 	ElectrolysisTime  *int       `gorm:"column:electrolysis_time"`      // Время электролиза (мин)
 	Voltage           *float64   `gorm:"column:voltage"`                // Напряжение (В)
@@ -21,9 +21,10 @@ type Orders struct {
 
 	// связи
 	Creator    Users           `gorm:"foreignKey:CreatorID"`
+	Moderator  *Users          `gorm:"foreignKey:ModeratorID"` // Связь с модератором
 	ElectrLink []OrderToElectr `gorm:"foreignKey:OrderID"`
 }
 
-func (Orders) TableName() string {
+func (ElectrOrders) TableName() string {
     return "orders"
 }

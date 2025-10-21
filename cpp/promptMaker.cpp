@@ -89,7 +89,7 @@ void findFiles(std::vector<std::string>& v, const std::string& path){
 	auto dirs = getDirs(path);
 	for(int i = 1; i < dirs.size(); ++i){
 		std::string ext = getExt(dirs[i]);
-		if(ext == "go" || ext == "css" || ext == "html") v.push_back(dirs[i]);
+		if(ext == "go" || ext == "css" || ext == "html" || ext == "sql") v.push_back(dirs[i]);
 		if(std::filesystem::is_directory(dirs[i])) findFiles(v, dirs[i]);
 	}
 }

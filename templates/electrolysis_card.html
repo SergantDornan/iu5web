@@ -10,15 +10,16 @@
 <body>
     <header>
         <div class="logo">electrolysis.com</div>
-    </header>
-
-    <!-- Под хедером: поиск, кнопка домой, счетчик услуг -->
-    <div class="header-subbar">
         <div class="refToMenu">
             <a href="/EL">
                 <img src="http://localhost:9000/images/homie.png" alt="Домой" style="height:30px;">
             </a>
         </div>
+    </header>
+
+    <!-- Под хедером: поиск, кнопка домой, счетчик услуг -->
+    <div class="header-subbar">
+        
 
        
     </div>
@@ -32,6 +33,13 @@
             <p class="electrCard-title">{{.electrolysis.Title}}</p>
         </div>
         <p class="electrCard-text">{{.electrolysis.Text}}</p>
+        
+        <!-- Добавленные параметры -->
+        <div class="electrCard-params" style="margin-top: 25px; font-size: 16px; color: #333;">
+            {{if .electrolysis.BaseTime}}<p><b>Базовое время:</b> {{.electrolysis.BaseTime}} мин.</p>{{end}}
+            {{if .electrolysis.BaseVoltage}}<p><b>Базовое напряжение:</b> {{.electrolysis.BaseVoltage}} В.</p>{{end}}
+            {{if .electrolysis.MaterialCoefficient}}<p><b>Коэффициент материала:</b> {{.electrolysis.MaterialCoefficient}}</p>{{end}}
+        </div>
     </div>
 
 

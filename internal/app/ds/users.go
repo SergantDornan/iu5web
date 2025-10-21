@@ -6,7 +6,8 @@ type Users struct {
 	Password  string `gorm:"column:password;size:255;not null"`
 	Moderator bool   `gorm:"column:moderator;not null"`
 
-	Orders []Orders `gorm:"foreignKey:CreatorID"`
+	CreatedOrders   []ElectrOrders `gorm:"foreignKey:CreatorID"`
+	ModeratedOrders []ElectrOrders `gorm:"foreignKey:ModeratorID"`
 }
 
 func (Users) TableName() string {

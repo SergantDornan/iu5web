@@ -20,7 +20,7 @@ func main() {
 	// Мигрируем только существующие структуры
 	err = db.AutoMigrate(
 		&ds.Users{},
-		&ds.Orders{},
+		&ds.ElectrOrders{},
 		&ds.Electrolysis{},
 		&ds.OrderToElectr{},
 	)
