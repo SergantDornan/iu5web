@@ -1,8 +1,8 @@
 start:
-	@docker-compose -f minio/docker-compose.yml up -d --build
-	@docker-compose up -d --build
-	@go run cmd/migrate/main.go
-	@go run cmd/RIP/main.go
+	docker-compose -f minio/docker-compose.yml up -d --build
+	docker-compose up -d --build
+	go run cmd/migrate/main.go
+	go run cmd/RIP/main.go
 
 stop:
 	@./kill

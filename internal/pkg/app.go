@@ -5,6 +5,7 @@ import (
 
    "RIP/internal/app/config"
    "RIP/internal/app/handler"
+   "RIP/internal/app/repository"
 
    "github.com/gin-gonic/gin"
    "github.com/sirupsen/logrus"
@@ -27,8 +28,16 @@ func NewApp(c *config.Config, r *gin.Engine, h *handler.Handler) *Application {
 func (a *Application) RunApp() {
    logrus.Info("Server start up")
 
+   // Init Minio once
+   if err := repository.InitMinio(); err != nil {
+      logrus.Warnf("Minio init failed: %v", err)
+   }
+
+   // Pages and static
    a.Handler.RegisterHandler(a.Router)
    a.Handler.RegisterStatic(a.Router)
+   // API
+   a.Handler.RegisterAPI(a.Router)
 
    serverAddress := fmt.Sprintf("%s:%d", a.Config.ServiceHost, a.Config.ServicePort)
    if err := a.Router.Run(serverAddress); err != nil {

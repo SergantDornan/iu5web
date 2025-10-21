@@ -18,7 +18,9 @@ func main() {
 	if err != nil {
 		logrus.Fatalf("error loading config: %v", err)
 	}
-
+	if err := repository.InitMinio(); err != nil {
+        logrus.Fatalf("error initializing minio: %v", err)
+    }
 	postgresString := dsn.FromEnv()
 	fmt.Println(postgresString)
 
@@ -31,4 +33,6 @@ func main() {
 
 	application := pkg.NewApp(conf, router, hand)
 	application.RunApp()
+	hand.RegisterAPI(router)
+	//InitMinio()
 }

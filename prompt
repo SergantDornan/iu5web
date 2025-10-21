@@ -598,6 +598,7 @@ import (
 
    "RIP/internal/app/config"
    "RIP/internal/app/handler"
+   "RIP/internal/app/repository"
 
    "github.com/gin-gonic/gin"
    "github.com/sirupsen/logrus"
@@ -620,8 +621,16 @@ func NewApp(c *config.Config, r *gin.Engine, h *handler.Handler) *Application {
 func (a *Application) RunApp() {
    logrus.Info("Server start up")
 
+   // Init Minio once
+   if err := repository.InitMinio(); err != nil {
+      logrus.Warnf("Minio init failed: %v", err)
+   }
+
+   // Pages and static
    a.Handler.RegisterHandler(a.Router)
    a.Handler.RegisterStatic(a.Router)
+   // API
+   a.Handler.RegisterAPI(a.Router)
 
    serverAddress := fmt.Sprintf("%s:%d", a.Config.ServiceHost, a.Config.ServicePort)
    if err := a.Router.Run(serverAddress); err != nil {
@@ -650,14 +659,15 @@ users.go:
 package ds
 
 type Users struct {
-	ID        uint   `gorm:"primaryKey;column:id"`
-	Username  string `gorm:"unique;column:username;size:255;not null"`
-	Password  string `gorm:"column:password;size:255;not null"`
-	Moderator bool   `gorm:"column:moderator;not null"`
+    ID        uint   `gorm:"primaryKey;column:id" json:"id"`
+    Username  string `gorm:"unique;column:username;size:255;not null" json:"username"`
+    Password  string `gorm:"column:password;size:255;not null" json:"password"`
+    Moderator bool   `gorm:"column:moderator;not null" json:"moderator"`
 
-	CreatedOrders   []ElectrOrders `gorm:"foreignKey:CreatorID"`
-	ModeratedOrders []ElectrOrders `gorm:"foreignKey:ModeratorID"`
+    CreatedOrders   []ElectrOrders `gorm:"foreignKey:CreatorID" json:"created_orders"`
+    ModeratedOrders []ElectrOrders `gorm:"foreignKey:ModeratorID" json:"moderated_orders"`
 }
+
 
 func (Users) TableName() string {
     return "users"
@@ -669,18 +679,21 @@ orderToElectr.go:
 package ds
 
 type OrderToElectr struct {
-	ID             uint    `gorm:"primaryKey;column:id"`
-	OrderID        uint    `gorm:"column:order_id;not null;uniqueIndex:idx_order_electrolysis"`
-	ElectrolysisID uint    `gorm:"column:electrolysis_id;not null;uniqueIndex:idx_order_electrolysis"`
-	Description    *string `gorm:"column:description;type:text"`
+	ID             uint    `gorm:"primaryKey;column:id" json:"id"`
+	OrderID        uint    `gorm:"column:order_id;not null;uniqueIndex:idx_order_electrolysis" json:"order_id"`
+	ElectrolysisID uint    `gorm:"column:electrolysis_id;not null;uniqueIndex:idx_order_electrolysis" json:"electrolysis_id"`
+	Description    *string `gorm:"column:description;type:text" json:"description"`
 
-	// связи
-	Order        ElectrOrders `gorm:"foreignKey:OrderID"`
-	Electrolysis Electrolysis `gorm:"foreignKey:ElectrolysisID"`
+	Quantity  *int  `gorm:"column:quantity" json:"quantity"`
+	SortOrder *int  `gorm:"column:sort_order" json:"sort_order"`
+	IsPrimary *bool `gorm:"column:is_primary" json:"is_primary"`
+
+	Order        ElectrOrders `gorm:"foreignKey:OrderID" json:"order"`
+	Electrolysis Electrolysis `gorm:"foreignKey:ElectrolysisID" json:"electrolysis"`
 }
 
 func (OrderToElectr) TableName() string {
-    return "order_to_electr"
+	return "order_to_electr"
 }
 ```
 
@@ -689,23 +702,18 @@ electrolysis.go:
 package ds
 
 type Electrolysis struct {
-	ID       uint     `gorm:"primaryKey;column:id"`
-	Title    string   `gorm:"column:title;size:255;not null"`
-	Text     string   `gorm:"column:text;not null"`
-	Image    *string  `gorm:"column:image;size:255"`
-	Status   *bool    `gorm:"column:status"`
-	
-	// Поля для расчета
-	BaseTime            *int     `gorm:"column:base_time"`             // Базовое время (мин)
-	BaseVoltage         *float64 `gorm:"column:base_voltage"`          // Базовое напряжение (В)
-	MaterialCoefficient *float64 `gorm:"column:material_coefficient"`  // Коэффициент материала
-
-	// связи
-	OrderLinks []OrderToElectr `gorm:"foreignKey:ElectrolysisID"`
+	ID                  uint     `gorm:"primaryKey;column:id" json:"id"`
+	Title               string   `gorm:"column:title;size:255;not null" json:"title"`
+	Text                string   `gorm:"column:text;type:text" json:"text"`
+	Status              int      `gorm:"column:status;not null;default:1" json:"status"`
+	ImageURL            *string  `gorm:"column:image_url" json:"image_url"`
+	BaseTime            *int     `gorm:"column:base_time" json:"base_time"`                       // минуты
+	BaseVoltage         *float64 `gorm:"column:base_voltage" json:"base_voltage"`                 // В
+	MaterialCoefficient *float64 `gorm:"column:material_coefficient" json:"material_coefficient"` // формула
 }
 
 func (Electrolysis) TableName() string {
-    return "electrolysis"
+	return "electrolysis"
 }
 ```
 
@@ -715,31 +723,33 @@ package ds
 
 import "time"
 
-
 type ElectrOrders struct {
-	ID                uint       `gorm:"primaryKey;column:id"`
-	Status            int        `gorm:"column:status;not null"`
-	CreationDate      time.Time  `gorm:"column:creation_date;not null"`
-	CreatorID         uint       `gorm:"column:creator_id;not null"`
-	ModeratorID       *uint      `gorm:"column:moderator_id"`           // Ссылка на ID модератора
-	CompletionDate    *time.Time `gorm:"column:completion_date"`        // Дата завершения заявки
-	Email             *string    `gorm:"column:email;size:255"`         // Email
-	Charge            *int       `gorm:"column:charge"`                  // Заряд аккумулятора (мАч)
-	Temperature       *float64   `gorm:"column:temperature"`            // Температура раствора (°C)
-	ElectrolysisTime  *int       `gorm:"column:electrolysis_time"`      // Время электролиза (мин)
-	Voltage           *float64   `gorm:"column:voltage"`                // Напряжение (В)
-	AcidicSolution    *bool      `gorm:"column:acidic_solution"`        // Кислотный раствор
-	Stirring          *bool      `gorm:"column:stirring"`               // Мешать раствор
-	ElectrodeDistance *float64   `gorm:"column:electrode_distance"`     // Расстояние между электродами (мм)
+	ID                uint       `gorm:"primaryKey;column:id" json:"id"`
+	Status            int        `gorm:"column:status;not null" json:"status"`
+	CreationDate      time.Time  `gorm:"column:creation_date;not null" json:"creation_date"`
+	FormationDate     *time.Time `gorm:"column:formation_date" json:"formation_date"`
+	CompletionDate    *time.Time `gorm:"column:completion_date" json:"completion_date"`
+	CreatorID         uint       `gorm:"column:creator_id;not null" json:"creator_id"`
+	ModeratorID       *uint      `gorm:"column:moderator_id" json:"moderator_id"`
 
-	// связи
-	Creator    Users           `gorm:"foreignKey:CreatorID"`
-	Moderator  *Users          `gorm:"foreignKey:ModeratorID"` // Связь с модератором
-	ElectrLink []OrderToElectr `gorm:"foreignKey:OrderID"`
+	Email             *string  `gorm:"column:email;size:255" json:"email"`
+	Charge            *int     `gorm:"column:charge" json:"charge"`
+	Temperature       *float64 `gorm:"column:temperature" json:"temperature"`
+	ElectrolysisTime  *int     `gorm:"column:electrolysis_time" json:"electrolysis_time"`
+	Voltage           *float64 `gorm:"column:voltage" json:"voltage"`
+	AcidicSolution    *bool    `gorm:"column:acidic_solution" json:"acidic_solution"`
+	Stirring          *bool    `gorm:"column:stirring" json:"stirring"`
+	ElectrodeDistance *float64 `gorm:"column:electrode_distance" json:"electrode_distance"`
+
+	CalculatedValue *float64 `gorm:"column:calculated_value" json:"calculated_value"`
+
+	Creator    Users           `gorm:"foreignKey:CreatorID" json:"creator"`
+	Moderator  *Users          `gorm:"foreignKey:ModeratorID" json:"moderator"`
+	ElectrLink []OrderToElectr `gorm:"foreignKey:OrderID" json:"electr_link"`
 }
 
 func (ElectrOrders) TableName() string {
-    return "orders"
+	return "orders"
 }
 ```
 
@@ -803,9 +813,22 @@ repository.go:
 package repository
 
 import (
+      "context"
+   "log"
+
+   "github.com/minio/minio-go/v7"
+   "github.com/minio/minio-go/v7/pkg/credentials"
+   "errors"
+   "time"
+
+   "RIP/internal/app/ds"
+
    "gorm.io/driver/postgres"
    "gorm.io/gorm"
 )
+
+var minioClient *minio.Client
+
 
 type Repository struct {
    db *gorm.DB
@@ -820,6 +843,264 @@ func New(dsn string) (*Repository, error) {
       db: db,
    }, nil
 }
+
+// --- Electrolysis ---
+func (r *Repository) CreateElectrolysis(e *ds.Electrolysis) error {
+   return r.db.Create(e).Error
+}
+
+func (r *Repository) UpdateElectrolysis(e *ds.Electrolysis) error {
+   return r.db.Save(e).Error
+}
+
+
+
+
+// Только БД-удаление записи; удаление файла изображения выполняется на уровне хендлера вместе с Minio
+func (r *Repository) DeleteElectrolysisDB(id uint) error {
+   return r.db.Delete(&ds.Electrolysis{}, id).Error
+}
+
+// Список заявок: исключить удалён/черновик, фильтр по formation_date и статусу
+func (r *Repository) GetOrdersFiltered(status, dateFrom, dateTo string) ([]ds.ElectrOrders, error) {
+   var orders []ds.ElectrOrders
+   q := r.db.Model(&ds.ElectrOrders{}).
+      Where("status NOT IN (?, ?)", ds.StatusDeleted, ds.StatusDraft)
+
+   if status != "" {
+      q = q.Where("status = ?", status)
+   }
+   if dateFrom != "" {
+      q = q.Where("formation_date >= ?", dateFrom)
+   }
+   if dateTo != "" {
+      q = q.Where("formation_date <= ?", dateTo)
+   }
+   err := q.Preload("Creator").Preload("Moderator").Preload("ElectrLink.Electrolysis").
+      Find(&orders).Error
+   return orders, err
+}
+
+// Обновление только доменных полей заявки (системные поля защищены)
+func (r *Repository) UpdateOrderDomainFields(id uint, patch map[string]interface{}) error {
+   // Защитим системные поля от изменения
+   delete(patch, "id")
+   delete(patch, "status")
+   delete(patch, "creator_id")
+   delete(patch, "moderator_id")
+   delete(patch, "creation_date")
+   delete(patch, "formation_date")
+   delete(patch, "completion_date")
+   delete(patch, "calculated_value")
+
+   return r.db.Model(&ds.ElectrOrders{}).Where("id = ?", id).Updates(patch).Error
+}
+
+func (r *Repository) SubmitOrder(id uint) error {
+   // Разрешено только для черновика и не пустой заявки
+   var order ds.ElectrOrders
+   if err := r.db.Preload("ElectrLink").First(&order, id).Error; err != nil {
+      return err
+   }
+   if order.Status != ds.StatusDraft || len(order.ElectrLink) == 0 {
+      return gorm.ErrInvalidData
+   }
+   // Проверки обязательных полей домена при формировании по вашей теме можно добавить здесь (пример)
+   now := time.Now()
+   return r.db.Model(&ds.ElectrOrders{}).Where("id = ?", id).Updates(map[string]interface{}{
+      "status":         ds.StatusFormed,
+      "formation_date": now,
+   }).Error
+}
+
+func (r *Repository) CompleteOrder(id uint, moderatorID uint) error {
+   // Разрешено только из сформированной
+   var order ds.ElectrOrders
+   if err := r.db.Preload("ElectrLink.Electrolysis").First(&order, id).Error; err != nil {
+      return err
+   }
+   if order.Status != ds.StatusFormed {
+      return gorm.ErrInvalidData
+   }
+   // Пример расчёта по формуле из ЛР-2: сумма (material_coefficient * base_time)
+   var sum float64
+   for _, l := range order.ElectrLink {
+      if l.Electrolysis.MaterialCoefficient != nil && l.Electrolysis.BaseTime != nil {
+         sum += (*l.Electrolysis.MaterialCoefficient) * float64(*l.Electrolysis.BaseTime)
+      }
+   }
+   now := time.Now()
+   return r.db.Model(&ds.ElectrOrders{}).Where("id = ?", id).Updates(map[string]interface{}{
+      "status":           ds.StatusCompleted,
+      "moderator_id":     moderatorID,
+      "completion_date":  now,
+      "calculated_value": sum,
+   }).Error
+}
+
+func (r *Repository) RejectOrder(id uint, moderatorID uint) error {
+   var order ds.ElectrOrders
+   if err := r.db.First(&order, id).Error; err != nil {
+      return err
+   }
+   if order.Status != ds.StatusFormed {
+      return gorm.ErrInvalidData
+   }
+   now := time.Now()
+   return r.db.Model(&ds.ElectrOrders{}).Where("id = ?", id).Updates(map[string]interface{}{
+      "status":          ds.StatusRejected,
+      "moderator_id":    moderatorID,
+      "completion_date": now,
+   }).Error
+}
+
+// --- OrderToElectr (м-м) без PK: по паре ключей ---
+func (r *Repository) UpdateOrderToElectrByPair(orderID, electrID uint, patch map[string]interface{}) error {
+   delete(patch, "id")
+   delete(patch, "order_id")
+   delete(patch, "electrolysis_id")
+   return r.db.Model(&ds.OrderToElectr{}).
+      Where("order_id = ? AND electrolysis_id = ?", orderID, electrID).
+      Updates(patch).Error
+}
+
+func (r *Repository) DeleteOrderToElectrByPair(orderID, electrID uint) error {
+   return r.db.Where("order_id = ? AND electrolysis_id = ?", orderID, electrID).
+      Delete(&ds.OrderToElectr{}).Error
+}
+
+// --- Users ---
+func (r *Repository) RegisterUser(u *ds.Users) error {
+   return r.db.Create(u).Error
+}
+
+func (r *Repository) UpdateUser(id uint, patch map[string]interface{}) error {
+   delete(patch, "id")
+   delete(patch, "is_moderator")
+   return r.db.Model(&ds.Users{}).Where("id = ?", id).Updates(patch).Error
+}
+
+func (r *Repository) GetUserByID(id uint) (*ds.Users, error) {
+   var u ds.Users
+   if err := r.db.First(&u, id).Error; err != nil {
+      return nil, err
+   }
+   return &u, nil
+}
+
+// --- Helpers ---
+func (r *Repository) CountDraftItems(orderID uint) (int64, error) {
+   var cnt int64
+   err := r.db.Model(&ds.OrderToElectr{}).Where("order_id = ?", orderID).Count(&cnt).Error
+   return cnt, err
+}
+
+func (r *Repository) EnsureDraftOrder(userID uint) (*ds.ElectrOrders, error) {
+   if o, err := r.GetDraftOrder(userID); err == nil && o != nil {
+      return o, nil
+   }
+   now := time.Now()
+   o := &ds.ElectrOrders{
+      Status:       ds.StatusDraft,
+      CreationDate: now,
+      CreatorID:    userID,
+   }
+   if err := r.CreateOrder(o); err != nil {
+      return nil, err
+   }
+   return o, nil
+}
+
+// Предполагается, что у вас есть инициализированный клиент Minio
+// и определены bucket'ы в файле, где находится InitMinio
+
+// SaveElectrolysisImage сохраняет изображение в Minio и возвращает URL
+func (r *Repository) SaveElectrolysisImage(rec *ds.Electrolysis, fileName string, data []byte) (string, error) {
+   // Здесь должна быть ваша логика загрузки файла в Minio
+   // Например:
+   // objectName := fmt.Sprintf("electrolysis/%d/%s", rec.ID, fileName)
+   // _, err := minioClient.PutObject(context.Background(), "your-bucket-name", objectName, bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{})
+   // if err != nil {
+   //    return "", err
+   // }
+   // return fmt.Sprintf("http://localhost:9000/your-bucket-name/%s", objectName), nil
+
+   // Временная заглушка
+   return "http://localhost:9000/images/placeholder.png", nil
+}
+
+// DeleteObjectIfExists удаляет объект из Minio, если он существует
+func (r *Repository) DeleteObjectIfExists(imageURL string) error {
+   // Здесь должна быть ваша логика удаления объекта из Minio по URL
+   // Например, извлечь имя объекта из URL и вызвать minioClient.RemoveObject
+
+   // Временная заглушка
+   return nil
+}
+
+// Добавьте этот код в repository.go
+
+func (r *Repository) UpdateOrderToElectr(input *ds.OrderToElectr) error {
+   return r.db.Save(input).Error
+}
+
+func (r *Repository) DeleteOrderToElectr(id uint) error {
+   return r.db.Delete(&ds.OrderToElectr{}, id).Error
+}
+
+// InitMinio инициализирует клиент Minio и создает bucket, если он не существует.
+func InitMinio() error {
+    ctx := context.Background()
+    // Параметры для подключения к Minio. 
+    // Рекомендуется вынести их в переменные окружения (.env).
+    endpoint := "localhost:9000"
+    
+    accessKeyID := "minioadmin"
+    secretAccessKey := "minioadmin123"
+    useSSL := false
+    bucketName := "images" // Название вашего bucket
+
+    // Инициализация клиента
+    var err error
+    minioClient, err = minio.New(endpoint, &minio.Options{
+        Creds:  credentials.NewStaticV4(accessKeyID, secretAccessKey, ""),
+        Secure: useSSL,
+    })
+    if err != nil {
+        log.Printf("Ошибка инициализации Minio: %s", err)
+        return err
+    }
+
+    log.Println("Клиент Minio успешно инициализирован.")
+
+    // Проверка существования bucket и его создание при необходимости
+    exists, err := minioClient.BucketExists(ctx, bucketName)
+    if err != nil {
+        return err
+    }
+    if !exists {
+        err = minioClient.MakeBucket(ctx, bucketName, minio.MakeBucketOptions{})
+        if err != nil {
+            return err
+        }
+        log.Printf("Bucket '%s' успешно создан.", bucketName)
+        
+        // Установка политики для публичного доступа к чтению объектов
+        policy := `{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::` + bucketName + `/*"]}]}`
+        err = minioClient.SetBucketPolicy(ctx, bucketName, policy)
+        if err != nil {
+            return err
+        }
+        log.Printf("Политика для bucket '%s' успешно установлена.", bucketName)
+    }
+
+    return nil
+}
+
+
+var ErrNotFound = gorm.ErrRecordNotFound
+var ErrInvalid = gorm.ErrInvalidData
+var ErrForbidden = errors.New("forbidden")
 ```
 
 ElectrCard.go:
@@ -901,6 +1182,222 @@ func NewConfig() (*Config, error) {
 }
 ```
 
+helpers.go:
+```
+package handler
+
+func currentCreatorID() uint   { return 1 }
+func currentModeratorID() uint { return 2 }
+```
+
+api_electrolysis.go:
+```
+package handler
+
+import (
+    "io"
+    "net/http"
+    "strconv"
+
+    "RIP/internal/app/ds"
+
+    "github.com/gin-gonic/gin"
+    "log"
+)
+
+func (h *Handler) GetElectrolysisListAPI(c *gin.Context) {
+    query := c.Query("title")
+    var list []ds.Electrolysis
+    var err error
+    if query == "" {
+        list, err = h.Repository.GetAllElectrolysis()
+    } else {
+        list, err = h.Repository.SearchElectrolysisByTitle(query)
+    }
+    if err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+
+    // Иконка корзины в составе списка: id черновика и count
+    draftID := uint(0)
+    count := int64(0)
+    if ord, err := h.Repository.GetDraftOrder(currentCreatorID()); err == nil && ord != nil {
+        draftID = ord.ID
+        count, _ = h.Repository.CountDraftItems(ord.ID)
+    }
+
+    c.JSON(http.StatusOK, gin.H{
+        "items":            list,
+        "draft_order_id":   draftID,
+        "draft_items_count": count,
+    })
+}
+
+func (h *Handler) GetElectrolysisByIDAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    e, err := h.Repository.GetElectrolysisByID(id)
+    if err != nil {
+        c.JSON(http.StatusNotFound, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, e)
+}
+
+func (h *Handler) CreateElectrolysisAPI(c *gin.Context) {
+    var in ds.Electrolysis
+    if err := c.ShouldBindJSON(&in); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": err.Error()})
+        return
+    }
+    in.Status = ds.StatusDraft 
+    if err := h.Repository.CreateElectrolysis(&in); err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusCreated, in)
+}
+
+func (h *Handler) UpdateElectrolysisAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    var in ds.Electrolysis
+    if err := c.ShouldBindJSON(&in); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": err.Error()})
+        return
+    }
+    in.ID = uint(id)
+    if err := h.Repository.UpdateElectrolysis(&in); err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, in)
+}
+
+func (h *Handler) DeleteElectrolysisAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+
+    // 1. Получаем запись и ОБЯЗАТЕЛЬНО обрабатываем ошибку
+    rec, err := h.Repository.GetElectrolysisByID(id)
+    if err != nil {
+        // Если запись не найдена или другая ошибка БД, возвращаем ошибку клиенту
+        c.JSON(http.StatusNotFound, gin.H{"status": "error", "description": "record not found"})
+        return
+    }
+
+    // 2. Если запись найдена, проверяем наличие изображения и удаляем его
+    if rec.ImageURL != nil {
+        if err := h.Repository.DeleteObjectIfExists(*rec.ImageURL); err != nil {
+            // Логируем ошибку Minio, но продолжаем основной процесс удаления
+            log.Printf("Failed to delete object from Minio: %v", err)
+        }
+    }
+
+    // 3. Удаляем запись из базы данных
+    if err := h.Repository.DeleteElectrolysisDB(uint(id)); err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+
+    c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
+
+func (h *Handler) UploadElectrolysisImageAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    rec, err := h.Repository.GetElectrolysisByID(id)
+    if err != nil {
+        c.JSON(http.StatusNotFound, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    file, err := c.FormFile("file")
+    if err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": "file required"})
+        return
+    }
+    src, err := file.Open()
+    if err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    defer src.Close()
+
+    data, err := io.ReadAll(src)
+    if err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+
+    // Удалить старое изображение (если было) и загрузить новое
+   // Правильный код
+if rec.ImageURL != nil {
+    if err := h.Repository.DeleteObjectIfExists(*rec.ImageURL); err != nil {
+        log.Printf("Failed to delete old object from Minio: %v", err)
+    }
+}
+
+    url, err := h.Repository.SaveElectrolysisImage(rec, file.Filename, data)
+    if err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    rec.ImageURL = &url
+    _ = h.Repository.UpdateElectrolysis(rec)
+
+    c.JSON(http.StatusOK, gin.H{"image_url": url})
+}
+
+func (h *Handler) AddElectrolysisToDraftAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    ord, err := h.Repository.EnsureDraftOrder(currentCreatorID())
+    if err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    if err := h.Repository.AddElectrolysisToOrder(ord.ID, uint(id)); err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    cnt, _ := h.Repository.CountDraftItems(ord.ID)
+    c.JSON(http.StatusOK, gin.H{"order_id": ord.ID, "count": cnt})
+}
+```
+
+api_order_to_electr.go:
+```
+package handler
+
+import (
+    "net/http"
+    "strconv"
+    "github.com/gin-gonic/gin"
+    "RIP/internal/app/ds"
+)
+
+func (h *Handler) UpdateOrderToElectrAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    var input ds.OrderToElectr
+    if err := c.ShouldBindJSON(&input); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": err.Error()})
+        return
+    }
+    input.ID = uint(id)
+    if err := h.Repository.UpdateOrderToElectr(&input); err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, input)
+}
+
+func (h *Handler) DeleteOrderToElectrAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    if err := h.Repository.DeleteOrderToElectr(uint(id)); err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+```
+
 handler.go:
 ```
 package handler
@@ -953,6 +1450,258 @@ func (h *Handler) errorHandler(ctx *gin.Context, errorStatusCode int, err error)
 		"status": "error", 
 		"description": err.Error(),
 	})
+}
+```
+
+api_user.go:
+```
+package handler
+
+import (
+    "net/http"
+
+    "RIP/internal/app/ds"
+
+    "github.com/gin-gonic/gin"
+)
+
+func (h *Handler) RegisterUserAPI(c *gin.Context) {
+    var in ds.Users
+    if err := c.ShouldBindJSON(&in); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": err.Error()})
+        return
+    }
+    if err := h.Repository.RegisterUser(&in); err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusCreated, in)
+}
+
+func (h *Handler) GetMeAPI(c *gin.Context) {
+    // В ЛР‑3 пользователь-«создатель» фиксируется константой
+    u, err := h.Repository.GetUserByID(currentCreatorID())
+    if err != nil {
+        c.JSON(http.StatusNotFound, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, u)
+}
+
+func (h *Handler) UpdateMeAPI(c *gin.Context) {
+    var patch map[string]interface{}
+    if err := c.ShouldBindJSON(&patch); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": err.Error()})
+        return
+    }
+    if err := h.Repository.UpdateUser(currentCreatorID(), patch); err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
+func (h *Handler) LoginAPI(c *gin.Context)  { c.JSON(http.StatusOK, gin.H{"status": "ok"}) }
+func (h *Handler) LogoutAPI(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) }
+```
+
+mm_api.go:
+```
+package handler
+
+import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
+type mmUpdateInput struct {
+	OrderID        uint   `json:"order_id" binding:"required"`
+	ElectrolysisID uint   `json:"electrolysis_id" binding:"required"`
+	Description    *string `json:"description"`
+	Quantity       *int    `json:"quantity"`
+	SortOrder      *int    `json:"sort_order"`
+	IsPrimary      *bool   `json:"is_primary"`
+}
+
+func (h *Handler) UpdateMMByPairAPI(c *gin.Context) {
+	var in mmUpdateInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": err.Error()})
+		return
+	}
+	patch := map[string]interface{}{
+		"description": in.Description,
+		"quantity":    in.Quantity,
+		"sort_order":  in.SortOrder,
+		"is_primary":  in.IsPrimary,
+	}
+	if err := h.Repository.UpdateOrderToElectrByPair(in.OrderID, in.ElectrolysisID, patch); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
+func (h *Handler) DeleteMMByPairAPI(c *gin.Context) {
+	var in mmUpdateInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": err.Error()})
+		return
+	}
+	if err := h.Repository.DeleteOrderToElectrByPair(in.OrderID, in.ElectrolysisID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+```
+
+api.go:
+```
+package handler
+
+import (
+	"net/http"
+	"github.com/gin-gonic/gin"
+)
+
+func (h *Handler) RegisterAPI(router *gin.Engine) {
+	api := router.Group("/api")
+	{
+		// Маршруты из api.go
+		api.GET("/electrolysis", h.GetElectrolysisListAPI)
+		api.GET("/electrolysis/:id", h.GetElectrolysisByIDAPI)
+		api.POST("/electrolysis", h.CreateElectrolysisAPI)
+		api.PUT("/electrolysis/:id", h.UpdateElectrolysisAPI)
+		api.DELETE("/electrolysis/:id", h.DeleteElectrolysisAPI)
+		api.POST("/electrolysis/:id/image", h.UploadElectrolysisImageAPI)
+		api.POST("/electrolysis/:id/add-to-draft", h.AddElectrolysisToDraftAPI)
+
+		api.GET("/orders/cart", h.GetOrderCartAPI)
+		api.GET("/orders", h.GetOrderListAPI)
+		api.GET("/orders/:id", h.GetOrderByIDAPI)
+		api.PUT("/orders/:id", h.UpdateOrderAPI)
+		api.PUT("/orders/:id/submit", h.SubmitOrderAPI)
+		api.PUT("/orders/:id/complete", h.CompleteOrderAPI)
+		api.PUT("/orders/:id/reject", h.RejectOrderAPI)
+		api.DELETE("/orders/:id", h.DeleteOrderAPI)
+
+		// Маршруты из handler.go, которые были дублированы
+		api.PUT("/ordertoelectr/:id", h.UpdateOrderToElectrAPI)
+		api.DELETE("/ordertoelectr/:id", h.DeleteOrderToElectrAPI)
+
+		// Маршруты для пользователей и аутентификации
+		api.POST("/users/register", h.RegisterUserAPI)
+		api.GET("/users/me", h.GetMeAPI)
+		api.PUT("/users/me", h.UpdateMeAPI)
+		api.POST("/auth/login", h.LoginAPI)
+		api.POST("/auth/logout", h.LogoutAPI)
+		
+		// Маршруты из mmapi.go (PK)
+		api.PUT("/mm", h.UpdateMMByPairAPI)
+		api.DELETE("/mm", h.DeleteMMByPairAPI)
+
+		// Health Check
+		api.GET("/health", func(c *gin.Context) {
+			c.JSON(http.StatusOK, gin.H{"status": "ok"})
+		})
+	}
+}
+```
+
+api_order.go:
+```
+package handler
+
+import (
+    "net/http"
+    "strconv"
+
+
+    "github.com/gin-gonic/gin"
+)
+
+func (h *Handler) GetOrderCartAPI(c *gin.Context) {
+    ord, err := h.Repository.GetDraftOrder(currentCreatorID())
+    if err != nil || ord == nil {
+        c.JSON(http.StatusOK, gin.H{"order_id": nil, "count": 0})
+        return
+    }
+    cnt, _ := h.Repository.CountDraftItems(ord.ID)
+    c.JSON(http.StatusOK, gin.H{"order_id": ord.ID, "count": cnt})
+}
+
+func (h *Handler) GetOrderListAPI(c *gin.Context) {
+    status := c.Query("status")
+    dateFrom := c.Query("date_from")
+    dateTo := c.Query("date_to")
+    orders, err := h.Repository.GetOrdersFiltered(status, dateFrom, dateTo)
+    if err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, orders)
+}
+
+func (h *Handler) GetOrderByIDAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    order, err := h.Repository.GetOrderWithElectrolysis(uint(id))
+    if err != nil {
+        c.JSON(http.StatusNotFound, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, order)
+}
+
+func (h *Handler) UpdateOrderAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    var patch map[string]interface{}
+    if err := c.ShouldBindJSON(&patch); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": err.Error()})
+        return
+    }
+    if err := h.Repository.UpdateOrderDomainFields(uint(id), patch); err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
+func (h *Handler) SubmitOrderAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    if err := h.Repository.SubmitOrder(uint(id)); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
+func (h *Handler) CompleteOrderAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    if err := h.Repository.CompleteOrder(uint(id), currentModeratorID()); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
+func (h *Handler) RejectOrderAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    if err := h.Repository.RejectOrder(uint(id), currentModeratorID()); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"status": "fail", "message": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
+func (h *Handler) DeleteOrderAPI(c *gin.Context) {
+    id, _ := strconv.Atoi(c.Param("id"))
+    if err := h.Repository.LogicalDeleteOrder(uint(id)); err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "description": err.Error()})
+        return
+    }
+    c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 ```
 
@@ -1119,7 +1868,9 @@ func main() {
 	if err != nil {
 		logrus.Fatalf("error loading config: %v", err)
 	}
-
+	if err := repository.InitMinio(); err != nil {
+        logrus.Fatalf("error initializing minio: %v", err)
+    }
 	postgresString := dsn.FromEnv()
 	fmt.Println(postgresString)
 
@@ -1132,6 +1883,8 @@ func main() {
 
 	application := pkg.NewApp(conf, router, hand)
 	application.RunApp()
+	hand.RegisterAPI(router)
+	//InitMinio()
 }
 ```
 
@@ -1172,51 +1925,79 @@ func main() {
 
 clear_db.sql:
 ```
+BEGIN;
 
+-- 0) Приводим electrolysis.status к bigint, если колонка была boolean
+DO $$
+DECLARE v_type text;
+BEGIN
+  SELECT data_type
+    INTO v_type
+  FROM information_schema.columns
+  WHERE table_schema = 'public' AND table_name = 'electrolysis' AND column_name = 'status';
+
+  IF v_type = 'boolean' THEN
+    -- Явное сопоставление: TRUE -> 1 (активна), FALSE -> 9 (удалена)
+    EXECUTE $alter$
+      ALTER TABLE electrolysis
+        ALTER COLUMN status TYPE bigint
+        USING (CASE WHEN status = TRUE THEN 1 ELSE 9 END),
+        ALTER COLUMN status SET NOT NULL,
+        ALTER COLUMN status SET DEFAULT 1
+    $alter$;
+  END IF;
+END $$;
+
+-- 1) Очищаем таблицы и сбрасываем идентификаторы
 TRUNCATE TABLE order_to_electr, orders, electrolysis, users RESTART IDENTITY CASCADE;
+
+COMMIT;
 ```
 
 fill_db.sql:
 ```
-TRUNCATE TABLE order_to_electr, orders, electrolysis, users RESTART IDENTITY CASCADE;
+BEGIN;
 
+-- 1) Пользователи: 1 — создатель (guest/demo), 2 — модератор, 3 — обычный пользователь
 INSERT INTO users (username, password, moderator)
 VALUES
-('admin', 'admin123', TRUE),      -- id = 1
-('andrew', 'pass123', FALSE),     -- id = 2
-('testuser', 'testpass', FALSE); -- id = 3
+('admin', 'admin123', TRUE),      -- id = 1 (модератор)
+('andrew', 'pass123', FALSE),     -- id = 2 (создатель для сформированных заказов)
+('testuser', 'testpass', FALSE);  -- id = 3
 
-
+-- 2) Услуги (status теперь bigint: 1=активна, 9=удалена)
+-- Обновите название колонки изображения на вашу (image или image_url) по вашей схеме
 INSERT INTO electrolysis (title, text, image, status, base_time, base_voltage, material_coefficient)
 VALUES
-('Электролиз меди', 'Процесс электролиза медного купороса (CuSO₄) с выделением меди на катоде.', 'http://localhost:9000/images/card1.png', TRUE, 45, 5.0, 1.25),
-('Электролиз воды', 'Разложение воды на водород и кислород.', 'http://localhost:9000/images/card2.png', TRUE, 30, 3.0, 0.95),
-('Электролиз алюминия', 'Получение алюминия из оксида Al₂O₃, растворенного в криолите.', 'http://localhost:9000/images/card3.png', TRUE, 60, 4.5, 1.75),
-('Электролиз хлорида натрия', 'Получение хлора, водорода и гидроксида натрия.', 'http://localhost:9000/images/card4.jpg', TRUE, 40, 3.5, 1.10),
-('Электрополировка стали', 'Удаление неровностей с поверхности изделий.', 'http://localhost:9000/images/card1.png', TRUE, 50, 6.0, 1.40);
+('Электролиз меди', 'Процесс электролиза медного купороса (CuSO₄) с выделением меди на катоде.', 'http://localhost:9000/images/card1.png', 1, 45, 5.0, 1.25),
+('Электролиз воды', 'Разложение воды на водород и кислород.', 'http://localhost:9000/images/card2.png', 1, 30, 3.0, 0.95),
+('Электролиз алюминия', 'Получение алюминия из оксида Al₂O₃, растворенного в криолите.', 'http://localhost:9000/images/card3.png', 1, 60, 4.5, 1.75),
+('Электролиз хлорида натрия', 'Получение хлора, водорода и гидроксида натрия.', 'http://localhost:9000/images/card4.jpg', 1, 40, 3.5, 1.10),
+('Электрополировка стали', 'Удаление неровностей с поверхности изделий.', 'http://localhost:9000/images/card1.png', 1, 50, 6.0, 1.40);
 
+-- 3) Заявки (статусы по вашей consts: 1=черновик, 2=удалён, 3=сформирован, 4=завершён, 5=отклонён)
+-- Заказ 1: Сформированная заявка пользователя id=2, с датой формирования (formation_date)
+INSERT INTO orders (status, creation_date, formation_date, creator_id, email, temperature, electrolysis_time, voltage, acidic_solution, stirring, electrode_distance)
+VALUES (3, NOW(), NOW(), 2, 'andrew@example.com', 25.5, 60, 12.5, TRUE, TRUE, 5.0);
 
--- Order ID 1: Сформированный заказ для пользователя 2
-INSERT INTO orders (status, creation_date, creator_id, email, temperature, electrolysis_time, voltage, acidic_solution, stirring, electrode_distance) 
-VALUES (3, NOW(), 2, 'andrew@example.com', 25.5, 60, 12.5, TRUE, TRUE, 5.0);
-
--- Order ID 2: Черновик для пользователя 1 (наш захардкоженный пользователь)
-INSERT INTO orders (status, creation_date, creator_id) 
+-- Заказ 2: Черновик для модератора id=1 (как «закреплённый» пользователь-создатель в ЛР-3)
+INSERT INTO orders (status, creation_date, creator_id)
 VALUES (1, NOW(), 1);
 
--- Order ID 3: Удаленный заказ для пользователя 3
-INSERT INTO orders (status, creation_date, creator_id) 
+-- Заказ 3: Удалённый для пользователя id=3
+INSERT INTO orders (status, creation_date, creator_id)
 VALUES (2, NOW(), 3);
 
-
--- Связываем услуги с заказами
--- Две услуги для сформированного заказа (ID 1)
+-- 4) Связи м-м (минимум описание; при наличии доп. полей quantity/sort_order/is_primary можно добавить их)
+-- Для сформированной заявки (order_id = 1)
 INSERT INTO order_to_electr (order_id, electrolysis_id, description) VALUES (1, 1, 'Требуется провести анализ качества меди после электролиза.');
 INSERT INTO order_to_electr (order_id, electrolysis_id, description) VALUES (1, 5, 'Включить дополнительную полировку образца.');
 
--- Две услуги для черновика (ID 2) нашего пользователя
+-- Для черновика (order_id = 2)
 INSERT INTO order_to_electr (order_id, electrolysis_id, description) VALUES (2, 2, 'Пробный электролиз воды в лаборатории.');
 INSERT INTO order_to_electr (order_id, electrolysis_id, description) VALUES (2, 3, 'Добавить получение алюминия в заказ.');
+
+COMMIT;
 ```
 
 Также у меня есть файл .env:
