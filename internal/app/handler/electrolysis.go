@@ -24,18 +24,36 @@ func (h *Handler) GetAllElectrolysis(ctx *gin.Context) {
 		return
 	}
 
+	// Приводим к представлению, которое ожидает шаблон: ключ Image
+	viewList := make([]gin.H, 0, len(list))
+	for _, e := range list {
+		img := ""
+		if e.ImageURL != nil && *e.ImageURL != "" {
+			img = *e.ImageURL
+		} else if e.Image != nil && *e.Image != "" {
+			img = *e.Image
+		}
+		viewList = append(viewList, gin.H{
+			"ID":                  e.ID,
+			"Title":               e.Title,
+			"Text":                e.Text,
+			"Image":               img,
+			"BaseTime":            e.BaseTime,
+			"BaseVoltage":         e.BaseVoltage,
+			"MaterialCoefficient": e.MaterialCoefficient,
+		})
+	}
+
 	order, err := h.Repository.GetDraftOrder(hardcodedUserID)
 	var count int
 	if err == nil && order != nil {
-		// Загружаем полный заказ со связями для точного подсчета
-		fullOrder, err := h.Repository.GetOrderWithElectrolysis(order.ID)
-		if err == nil && fullOrder != nil {
+		if fullOrder, err := h.Repository.GetOrderWithElectrolysis(order.ID); err == nil && fullOrder != nil {
 			count = len(fullOrder.ElectrLink)
 		}
 	}
 
 	ctx.HTML(http.StatusOK, "electrolysisMainPage.html", gin.H{
-		"electrolysis": list,
+		"electrolysis": viewList,
 		"query":        query,
 		"count":        count,
 		"order":        order,
@@ -49,5 +67,21 @@ func (h *Handler) GetElectrolysisByID(ctx *gin.Context) {
 		h.errorHandler(ctx, http.StatusInternalServerError, err)
 		return
 	}
-	ctx.HTML(http.StatusOK, "electrolysis_card.html", gin.H{"electrolysis": e})
+	img := ""
+	if e.ImageURL != nil && *e.ImageURL != "" {
+		img = *e.ImageURL
+	} else if e.Image != nil && *e.Image != "" {
+		img = *e.Image
+	}
+	ctx.HTML(http.StatusOK, "electrolysis_card.html", gin.H{
+		"electrolysis": gin.H{
+			"ID":                  e.ID,
+			"Title":               e.Title,
+			"Text":                e.Text,
+			"Image":               img,
+			"BaseTime":            e.BaseTime,
+			"BaseVoltage":         e.BaseVoltage,
+			"MaterialCoefficient": e.MaterialCoefficient,
+		},
+	})
 }
