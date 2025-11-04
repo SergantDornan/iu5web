@@ -1,32 +1,32 @@
 start:
-	docker-compose -f minio/docker-compose.yml up -d --build
-	docker-compose up -d --build
+	docker compose -f minio/docker-compose.yml up -d --build
+	docker compose up -d --build
 	go run cmd/migrate/main.go
 	go run cmd/RIP/main.go
 
 stop:
 	@./kill
-	@docker-compose down
-	@docker-compose -f minio/docker-compose.yml down
+	@docker compose down
+	@docker compose -f minio/docker-compose.yml down
 
 restart:
 	@./kill
-	@docker-compose down
-	@docker-compose -f minio/docker-compose.yml down
-	@docker-compose up -d --build
-	@docker-compose -f minio/docker-compose.yml up -d --build
+	@docker compose down
+	@docker compose -f minio/docker-compose.yml down
+	@docker compose up -d --build
+	@docker compose -f minio/docker-compose.yml up -d --build
 	@go run cmd/migrate/main.go
 	@go run cmd/RIP/main.go
 
 start-docker:
-	@docker-compose up -d --build
+	@docker compose up -d --build
 
 restart-docker:
-	@docker-compose down
-	@docker-compose up -d --build
+	@docker compose down
+	@docker compose up -d --build
 
 stop-docker:
-	@docker-compose down
+	@docker compose down
 	
 
 fill-db:

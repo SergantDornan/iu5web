@@ -1,0 +1,686 @@
+type: collection.insomnia.rest/5.0
+name: Lab3 API Collection (Golang gin)
+meta:
+  id: wrk_e745b4be9ac941eda486c64b1eb8d132
+  created: 1762255629175
+  modified: 1762255629175
+  description: ""
+collection:
+  - name: Lab3 API Collection (Golang gin)
+    meta:
+      id: fld_0d461fb37dc6435b9c9b59526a3b9188
+      created: 1762255629177
+      modified: 1762258601333
+      sortKey: -1762255626114
+      description: "Коллекция для лабораторной №3: услуги, заявки, м-м, вычисления,
+        пользователи."
+    children:
+      - url: "{{base_url}}/health"
+        name: 01. Health
+        meta:
+          id: req_35759ca7c0c84066a80e31113ed69aa5
+          created: 1762255629178
+          modified: 1762255629178
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626113
+        method: GET
+        scripts:
+          afterResponse: insomnia.test('Health is OK', () =>
+            insomnia.response.to.have.status(200));
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/ElectrOrders"
+        name: "02. Orders list (filtered: formed)"
+        meta:
+          id: req_d39a204a891c4ce48fb871b13244612a
+          created: 1762255629180
+          modified: 1762255629180
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626112
+        method: GET
+        parameters:
+          - name: status
+            value: "3"
+            disabled: false
+          - name: datefrom
+            value: "{{date_from}}"
+            disabled: false
+          - name: dateto
+            value: "{{date_to}}"
+            disabled: false
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            insomnia.test('Returns array', () =>
+            Array.isArray(insomnia.response.json()));
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/ElectrOrders/cart"
+        name: 03. Get draft cart
+        meta:
+          id: req_f9e813c9135c4f1f91e34e0fbf245f76
+          created: 1762255629181
+          modified: 1762255629181
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626111
+        method: GET
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            const j = insomnia.response.json();
+
+            if (j && j.orderid) {
+            insomnia.collectionVariables.set('draft_order_id', j.orderid); }
+
+            insomnia.test('Has orderid and count', () => 'orderid' in j &&
+            'count' in j);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/electrolysis"
+        name: 04. Services list (filter title=Cu)
+        meta:
+          id: req_ddce0e1227f646ef99d4ca0c12542b1a
+          created: 1762255629182
+          modified: 1762255629182
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626110
+        method: GET
+        parameters:
+          - name: title
+            value: Cu
+            disabled: false
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            const j = insomnia.response.json();
+
+            insomnia.test('Has items array', () => Array.isArray(j.items));
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/electrolysis"
+        name: "05. Create service #1"
+        meta:
+          id: req_b38bf6eba6714c9ebaed5405265a40e5
+          created: 1762255629183
+          modified: 1762255629183
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626109
+        method: POST
+        body:
+          mimeType: text/plain
+          text: |-
+            {
+              "title": "ZnSO4",
+              "text": "Цинковое покрытие",
+              "basetime": 45,
+              "basevoltage": 3.2,
+              "materialcoefficient": 1.15
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        scripts:
+          afterResponse: >-
+            insomnia.test('201 Created', () =>
+            insomnia.response.to.have.status(201));
+
+            const j = insomnia.response.json();
+
+            insomnia.collectionVariables.set('service_id', j.id);
+
+            insomnia.test('Service has id', () => !!j.id);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/electrolysis/1/image"
+        name: "06. Upload image to service #1"
+        meta:
+          id: req_e8321aa4edc740488a96998038c0a12d
+          created: 1762255629183
+          modified: 1762255950818
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626108
+        method: POST
+        body:
+          mimeType: multipart/form-data
+          params:
+            - type: file
+              name: file
+              disabled: false
+              fileName: /home/sergantdornan/MasterFolder/web/card1.png
+              id: pair_bf9e5f605b7d49438069e09515ead6a1
+        headers:
+          - name: Content-Type
+            value: multipart/form-data
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            insomnia.test('Has imageurl', () =>
+            insomnia.response.json().imageurl);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{_['base_url']}}/electrolysis/1/add-to-draft"
+        name: "07. Add service #1 to draft order"
+        meta:
+          id: req_59a89ad268064e3289995b3f002c1139
+          created: 1762255629184
+          modified: 1762255974847
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626107
+        method: POST
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            const j = insomnia.response.json();
+
+            insomnia.collectionVariables.set('draft_order_id', j.orderid);
+
+            insomnia.test('Got orderid', () => !!j.orderid);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/ElectrOrders/cart"
+        name: 08. Get draft cart (after add)
+        meta:
+          id: req_7ed5d64674b146478923675fd932c3a3
+          created: 1762255629185
+          modified: 1762255629185
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626106
+        method: GET
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            const j = insomnia.response.json();
+
+            if (j && j.orderid) {
+            insomnia.collectionVariables.set('draft_order_id', j.orderid); }
+
+            insomnia.test('Count >= 1', () => j.count >= 1);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{_['base_url']}}/electrolysis/4/add-to-draft"
+        name: "10. Add service #2 to draft order"
+        meta:
+          id: req_74cee37a926b49edac716a03393f5dda
+          created: 1762255629186
+          modified: 1762256024282
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626104
+        method: POST
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            const j = insomnia.response.json();
+
+            insomnia.collectionVariables.set('draft_order_id', j.orderid);
+
+            insomnia.test('Got orderid', () => !!j.orderid);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/electrolysis"
+        name: "09. Create service #2"
+        meta:
+          id: req_c4ab4da610c54fcb85c4eb57d80bb6df
+          created: 1762255629186
+          modified: 1762255629186
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626105
+        method: POST
+        body:
+          mimeType: text/plain
+          text: |-
+            {
+              "title": "CuSO4",
+              "text": "Меднение",
+              "basetime": 30,
+              "basevoltage": 3.0,
+              "materialcoefficient": 0.95
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        scripts:
+          afterResponse: >-
+            insomnia.test('201 Created', () =>
+            insomnia.response.to.have.status(201));
+
+            const j = insomnia.response.json();
+
+            insomnia.collectionVariables.set('service_id_2', j.id);
+
+            insomnia.test('Service2 has id', () => !!j.id);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/ElectrOrders/{{draft_order_id}}"
+        name: 12. Get draft order by id (2 services)
+        meta:
+          id: req_46e561655e174bd484367b0006e2e808
+          created: 1762255629187
+          modified: 1762255629187
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626102
+        method: GET
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            const o = insomnia.response.json();
+
+            insomnia.test('Order has links', () => Array.isArray(o.electrlink)
+            && o.electrlink.length >= 2);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/electrolysis"
+        name: 11. Services list (with draft counters)
+        meta:
+          id: req_ded23de2648347bf978dbab5c97f28c1
+          created: 1762255629187
+          modified: 1762255629187
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626103
+        method: GET
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            const j = insomnia.response.json();
+
+            insomnia.test('Has draft metadata', () => 'draftorderid' in j &&
+            'draftitemscount' in j);
+
+            insomnia.test('Draft has >= 2 items', () => j.draftitemscount >= 2);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/mm"
+        name: 13. Update m-m by pair (quantity/description/etc.)
+        meta:
+          id: req_66aaab5809d2479b932b69bc1afc56c2
+          created: 1762255629188
+          modified: 1762258598489
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626101
+        method: PUT
+        body:
+          mimeType: application/json
+          text: |
+            {
+              "OrderID": 2,
+              "ElectrolysisID": 2,
+              "Quantity": 2,
+              "SortOrder": 1,
+              "IsPrimary": true
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        scripts:
+          afterResponse: insomnia.test('200 OK', () => insomnia.response.to.have.status(200));
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/ElectrOrders/{{draft_order_id}}/complete"
+        name: 15. Complete draft (expect error)
+        meta:
+          id: req_14ff2751d0fe4fbc840a1fc1048bf2c8
+          created: 1762255629189
+          modified: 1762257726775
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626099
+        method: PUT
+        body:
+          mimeType: application/json
+          text: ""
+        headers:
+          - name: Content-Type
+            value: application/json
+        scripts:
+          afterResponse: >-
+            insomnia.test('400 Bad Request', () =>
+            insomnia.response.to.have.status(400));
+
+            const j = insomnia.response.json();
+
+            insomnia.test('Fail status', () => j.status === 'fail');
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/ElectrOrders/1"
+        name: 14. Update order fields
+        meta:
+          id: req_465fcdf2b27a4294b92c8fd377d31447
+          created: 1762255629189
+          modified: 1762257454062
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626100
+        method: PUT
+        body:
+          mimeType: text/plain
+          text: |-
+            {
+              "email": "andrew@example.com",
+              "temperature": 25.5,
+              "voltage": 12.5,
+              "stirring": true
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        scripts:
+          afterResponse: insomnia.test('200 OK', () => insomnia.response.to.have.status(200));
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/ElectrOrders/2/submit"
+        name: 16. Submit order (form)
+        meta:
+          id: req_e574c0499ee948e8910e80b66a59b127
+          created: 1762255629190
+          modified: 1762258571393
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626098
+        method: PUT
+        body:
+          mimeType: application/json
+          text: ""
+        headers:
+          - name: Content-Type
+            value: application/json
+        scripts:
+          afterResponse: insomnia.test('200 OK', () => insomnia.response.to.have.status(200));
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/ElectrOrders/1/complete"
+        name: 17. Complete order (calculate)
+        meta:
+          id: req_a828a1b519284223be159f64d0bdaf1d
+          created: 1762255629191
+          modified: 1762258545448
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626097
+        method: PUT
+        scripts:
+          afterResponse: insomnia.test('200 OK', () => insomnia.response.to.have.status(200));
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/ElectrOrders/{{draft_order_id}}"
+        name: 18. Get order (after completion)
+        meta:
+          id: req_02d333ba31fd49628b84d0b89fd74d0c
+          created: 1762255629192
+          modified: 1762255629192
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626096
+        method: GET
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            const o = insomnia.response.json();
+
+            insomnia.test('Has calculatedvalue', () => typeof o.calculatedvalue
+            !== 'undefined');
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/users/register"
+        name: 19. Register new user
+        meta:
+          id: req_ba4e2bc4103d40b7855b7cac51884df0
+          created: 1762255629192
+          modified: 1762255629192
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626095
+        method: POST
+        body:
+          mimeType: text/plain
+          text: |-
+            {
+              "username": "{{user_name}}",
+              "password": "pass123",
+              "moderator": false
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        scripts:
+          preRequest: insomnia.collectionVariables.set('user_name', 'user_' + Date.now());
+          afterResponse: >-
+            insomnia.test('201 Created', () =>
+            insomnia.response.to.have.status(201));
+
+            const u = insomnia.response.json();
+
+            insomnia.test('Has id', () => !!u.id);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/ElectrOrders"
+        name: "21. Orders list (filtered: completed)"
+        meta:
+          id: req_4492b475d35f458db8d4112664d67a7a
+          created: 1762255629193
+          modified: 1762255629193
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626093
+        method: GET
+        parameters:
+          - name: status
+            value: "4"
+            disabled: false
+          - name: datefrom
+            value: "{{date_from}}"
+            disabled: false
+          - name: dateto
+            value: "{{date_to}}"
+            disabled: false
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            insomnia.test('Returns array', () =>
+            Array.isArray(insomnia.response.json()));
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{base_url}}/users/me"
+        name: 20. Get users/me
+        meta:
+          id: req_7beca15c80894172bf6bbce321f786b3
+          created: 1762255629193
+          modified: 1762255629193
+          isPrivate: false
+          description: ""
+          sortKey: -1762255626094
+        method: GET
+        scripts:
+          afterResponse: >-
+            insomnia.test('200 OK', () =>
+            insomnia.response.to.have.status(200));
+
+            const me = insomnia.response.json();
+
+            insomnia.test('Has username', () => !!me.username);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+    environment:
+      base_url: http://localhost:8080/api
+      date_from: 2020-01-01
+      date_to: 2099-12-31
+      service_id: ""
+      service_id_2: ""
+      draft_order_id: ""
+      user_name: ""
+cookieJar:
+  name: Default Jar
+  meta:
+    id: jar_e085678ad8aa7ffd01587e41853c354ca13fbde7
+    created: 1762255629198
+    modified: 1762258601327
+environments:
+  name: Base Environment
+  meta:
+    id: env_e085678ad8aa7ffd01587e41853c354ca13fbde7
+    created: 1762255629195
+    modified: 1762258601333
+    isPrivate: false
+  data:
+    service_id: 10
+    service_id_2: 11
+    user_name: user_1762257761100
