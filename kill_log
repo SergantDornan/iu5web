@@ -1,2 +1,4 @@
 COMMAND   PID          USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
-main    55662 sergantdornan    9u  IPv6 262355      0t0  TCP *:http-alt (LISTEN)
+chrome   4840 sergantdornan   28u  IPv4  81257      0t0  TCP localhost:53726->localhost:http-alt (ESTABLISHED)
+main    18261 sergantdornan    8u  IPv4  80448      0t0  TCP localhost:http-alt (LISTEN)
+main    18261 sergantdornan   10u  IPv4  76707      0t0  TCP localhost:http-alt->localhost:53726 (ESTABLISHED)

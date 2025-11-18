@@ -1,4 +1,3 @@
-// ds/consts.go
 package ds
 
 const (

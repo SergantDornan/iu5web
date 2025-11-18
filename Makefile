@@ -43,6 +43,9 @@ migrate:
 connect-to-db:
 	psql -h localhost -p 5433 -U root -d electrolysis
 
+swagger:
+	rm -rf ./docs
+	/home/sergantdornan/go/bin/swag init -g cmd/RIP/main.go
 
 kill-port:
 	@./kill

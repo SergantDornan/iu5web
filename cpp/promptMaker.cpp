@@ -90,7 +90,7 @@ void findFiles(std::vector<std::string>& v, const std::string& path){
 	for(int i = 1; i < dirs.size(); ++i){
 		std::string ext = getExt(dirs[i]);
 		if(ext == "go" || ext == "css" || ext == "html" || ext == "sql") v.push_back(dirs[i]);
-		if(std::filesystem::is_directory(dirs[i])) findFiles(v, dirs[i]);
+		if(std::filesystem::is_directory(dirs[i]) && getName(dirs[i]) != "docs") findFiles(v, dirs[i]);
 	}
 }
 
@@ -124,7 +124,12 @@ int main(){
 	while(std::getline(in2, line)) out << line << std::endl;
 	in.close();
 	out << "```" << std::endl;
-
+	out << "Еще у меня есть Makefile: " << std::endl;
+	std::ifstream in3("./Makefile");
+	out << "```" << std::endl;
+	while(std::getline(in3, line)) out << line << std::endl;
+	out << "```" << std::endl;
+	in3.close();
 	out.close();
 	return 0;
 }

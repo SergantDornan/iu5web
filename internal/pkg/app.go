@@ -1,43 +1,50 @@
 package pkg
 
 import (
-   "fmt"
-
    "RIP/internal/app/config"
    "RIP/internal/app/handler"
+   "RIP/internal/app/redis"
    "RIP/internal/app/repository"
+   "fmt"
 
    "github.com/gin-gonic/gin"
    "github.com/sirupsen/logrus"
+
+   "RIP/docs"
+
+   swaggerFiles "github.com/swaggo/files"
+   ginSwagger "github.com/swaggo/gin-swagger"
 )
 
 type Application struct {
-   Config  *config.Config
-   Router  *gin.Engine
-   Handler *handler.Handler
+   Config     *config.Config
+   Router     *gin.Engine
+   Handler    *handler.Handler
+   Repository *repository.Repository
+   Redis      *redis.Client
 }
 
-func NewApp(c *config.Config, r *gin.Engine, h *handler.Handler) *Application {
+func NewApp(c *config.Config, r *gin.Engine, h *handler.Handler, repo *repository.Repository, redisClient *redis.Client) *Application {
    return &Application{
-      Config:  c,
-      Router:  r,
-      Handler: h,
+      Config:     c,
+      Router:     r,
+      Handler:    h,
+      Repository: repo,
+      Redis:      redisClient,
    }
 }
 
 func (a *Application) RunApp() {
    logrus.Info("Server start up")
 
-   // Init Minio once
-   if err := repository.InitMinio(); err != nil {
-      logrus.Warnf("Minio init failed: %v", err)
-   }
 
-   // Pages and static
-   a.Handler.RegisterHandler(a.Router)
-   a.Handler.RegisterStatic(a.Router)
-   // API
-   a.Handler.RegisterAPI(a.Router)
+   docs.SwaggerInfo.BasePath = "/api"
+   // Регистрируем Swagger
+   a.Router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
+   // Регистрируем API маршруты ОДИН РАЗ
+   api := a.Router.Group("/api")
+   a.Handler.RegisterAPI(api)
 
    serverAddress := fmt.Sprintf("%s:%d", a.Config.ServiceHost, a.Config.ServicePort)
    if err := a.Router.Run(serverAddress); err != nil {

@@ -17,15 +17,15 @@ func main() {
 		panic("failed to connect database")
 	}
 
-	// Мигрируем только существующие структуры
+	// Мигрируем структуры
 	err = db.AutoMigrate(
-		&ds.Users{},
-		&ds.ElectrOrders{},
-		&ds.Electrolysis{},
-		&ds.OrderToElectr{},
+    	&ds.Users{},
+    	&ds.ElectrOrder{},
+    	&ds.Electrolysis{},
+    	&ds.OrderToElectr{},
 	)
 	if err != nil {
-		panic("cant migrate db")
+		panic("cant migrate db: " + err.Error())
 	}
 	log.Println("MIGRATION SUCCESS")
 }

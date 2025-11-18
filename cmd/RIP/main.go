@@ -4,8 +4,10 @@ import (
 	"RIP/internal/app/config"
 	"RIP/internal/app/dsn"
 	"RIP/internal/app/handler"
+	"RIP/internal/app/redis"
 	"RIP/internal/app/repository"
 	"RIP/internal/pkg"
+	"context"
 	"fmt"
 
 	"github.com/gin-gonic/gin"
@@ -14,13 +16,14 @@ import (
 
 func main() {
 	router := gin.Default()
+	
+	// Загружаем конфиг
 	conf, err := config.NewConfig()
 	if err != nil {
 		logrus.Fatalf("error loading config: %v", err)
 	}
-	if err := repository.InitMinio(); err != nil {
-        logrus.Fatalf("error initializing minio: %v", err)
-    }
+	
+	// Инициализируем базу данных
 	postgresString := dsn.FromEnv()
 	fmt.Println(postgresString)
 
@@ -28,11 +31,21 @@ func main() {
 	if errRep != nil {
 		logrus.Fatalf("error initializing repository: %v", errRep)
 	}
+	
+	// Инициализируем Redis
+	ctx := context.Background()
+	redisClient, errRedis := redis.New(ctx, conf.Redis)
+	if errRedis != nil {
+		logrus.Fatalf("error initializing redis: %v", errRedis)
+	}
+	defer redisClient.Close()
+	
+	// Создаем handler с Redis и JWT конфигом
+	hand := handler.NewHandler(rep, redisClient, &conf.JWT)
 
-	hand := handler.NewHandler(rep)
-
-	application := pkg.NewApp(conf, router, hand)
+	// Создаем приложение
+	application := pkg.NewApp(conf, router, hand, rep, redisClient)
+	
+	// Запускаем приложение (маршруты регистрируются внутри RunApp)
 	application.RunApp()
-	hand.RegisterAPI(router)
-	//InitMinio()
 }
