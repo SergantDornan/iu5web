@@ -29,7 +29,7 @@ func (h *Handler) RegisterAPI(r *gin.RouterGroup) {
 	r.POST("/users", h.Register)
 	r.POST("/auth/login", h.Login)
 	r.GET("/electrolysis", h.GetElectrolysis)
-	r.GET("/electrolysis/:id", h.GetElectrolysisById)
+	r.GET("/electrolysis/:id", h.GetElectrolysisByID)
 
 	// Эндпоинты, доступные только авторизованным пользователям
 	auth := r.Group("/")

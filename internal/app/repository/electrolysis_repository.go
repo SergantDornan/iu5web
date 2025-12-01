@@ -18,14 +18,25 @@ import (
 )
 
 // GET /api/electrolysis - список электролизов с фильтрацией
-func (r *Repository) ElectrolysisList(title string) ([]ds.Electrolysis, int64, error) {
+// ОБНОВЛЕНО: добавлены minVolt и maxVolt
+func (r *Repository) ElectrolysisList(title string, minVolt, maxVolt *float64) ([]ds.Electrolysis, int64, error) {
    var electrolysis []ds.Electrolysis
    var total int64
 
    query := r.db.Model(&ds.Electrolysis{})
+   
    if title != "" {
       query = query.Where("title ILIKE ?", "%"+title+"%")
    }
+
+   // --- Добавлена логика фильтрации ---
+   if minVolt != nil {
+       query = query.Where("base_voltage >= ?", *minVolt)
+   }
+   if maxVolt != nil {
+       query = query.Where("base_voltage <= ?", *maxVolt)
+   }
+   // -----------------------------------
 
    if err := query.Count(&total).Error; err != nil {
       return nil, 0, err
@@ -80,7 +91,7 @@ func (r *Repository) UpdateElectrolysis(id uint, req ds.ElectrolysisUpdateReques
    if req.MaterialCoefficient != nil {
       electrolysis.MaterialCoefficient = req.MaterialCoefficient
    }
-
+   
    if err := r.db.Save(&electrolysis).Error; err != nil {
       return nil, err
    }
