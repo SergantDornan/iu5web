@@ -168,7 +168,8 @@ func (r *Repository) ResolveOrder(id uint, moderatorID uint, action string) erro
 	return r.db.Transaction(func(tx *gorm.DB) error {
 
 		var order ds.ElectrOrder
-		if err := tx.Preload("ElectrLink.Electrolysis").First(&order, id).Error; err != nil {
+		// Preload убран, так как расчеты теперь асинхронные
+		if err := tx.First(&order, id).Error; err != nil {
 			return err
 		}
 
@@ -186,8 +187,8 @@ func (r *Repository) ResolveOrder(id uint, moderatorID uint, action string) erro
 		case "complete":
 			{
 				updates["status"] = ds.StatusCompleted
-				calculatedValue := r.calculateElectrolysis(order)
-				updates["calculated_value"] = calculatedValue
+				// !!! РАСЧЕТ УБРАН: теперь это делает Django !!!
+				// Поле calculated_value будет обновлено позже через callback
 			}
 		case "reject":
 			{
@@ -207,28 +208,9 @@ func (r *Repository) ResolveOrder(id uint, moderatorID uint, action string) erro
 	})
 }
 
-// Функция расчета
-func (r *Repository) calculateElectrolysis(order ds.ElectrOrder) float64 {
-	var calculatedValue float64
-
-	for _, link := range order.ElectrLink {
-		if link.IsPrimary != nil && *link.IsPrimary {
-			if link.Electrolysis.BaseVoltage != nil && 
-			   link.Electrolysis.BaseTime != nil && 
-			   link.Electrolysis.MaterialCoefficient != nil {
-				calculatedValue = (*link.Electrolysis.BaseVoltage * 
-					float64(*link.Electrolysis.BaseTime) * 
-					*link.Electrolysis.MaterialCoefficient) / 100
-				break
-			}
-		}
-	}
-
-	if calculatedValue < 0 {
-		calculatedValue = 0
-	}
-
-	return calculatedValue
+// !!! НОВЫЙ МЕТОД ДЛЯ CALLBACK !!!
+func (r *Repository) UpdateCalculatedValue(orderID uint, value float64) error {
+	return r.db.Model(&ds.ElectrOrder{}).Where("id = ?", orderID).Update("calculated_value", value).Error
 }
 
 // DELETE /api/order/:id - удаление заявки

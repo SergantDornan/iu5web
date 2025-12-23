@@ -22,11 +22,11 @@ start-docker:
 	@docker compose up -d --build
 
 restart-docker:
-	@docker compose down
+	@docker compose down -v
 	@docker compose up -d --build
 
 stop-docker:
-	@docker compose down
+	@docker compose down -v
 	
 
 fill-db:

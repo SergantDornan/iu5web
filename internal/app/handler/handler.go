@@ -31,6 +31,9 @@ func (h *Handler) RegisterAPI(r *gin.RouterGroup) {
 	r.GET("/electrolysis", h.GetElectrolysis)
 	r.GET("/electrolysis/:id", h.GetElectrolysisByID)
 
+	// !!! НОВЫЙ МАРШРУТ ДЛЯ DJANGO !!!
+	r.PUT("/order/:id/result", h.UpdateOrderResult)
+
 	// Эндпоинты, доступные только авторизованным пользователям
 	auth := r.Group("/")
 	auth.Use(h.AuthMiddleware)

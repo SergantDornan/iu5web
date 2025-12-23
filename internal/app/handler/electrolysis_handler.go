@@ -3,94 +3,102 @@ package handler
 import (
 	"RIP/internal/app/ds"
 	"net/http"
+	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
 
-// GET /api/electrolysis - список электролизов с фильтрацией
-// @Summary      Получить список электролизов (все)
-// @Description  Возвращает постраничный список электролизов.
-// @Tags         electrolysis
-// @Produce      json
-// @Param        title query string false "Фильтр по названию электролиза"
-// @Param        min_voltage query number false "Минимальное напряжение"
-// @Param        max_voltage query number false "Максимальное напряжение"
-// @Success      200 {object} ds.PaginatedResponse
-// @Failure      500 {object} map[string]string "Внутренняя ошибка сервера"
-// @Router       /electrolysis [get]
-func (h *Handler) GetElectrolysis(c *gin.Context) {
-	title := c.Query("title")
-
-    // --- Чтение параметров фильтрации ---
-    var minVolt *float64
-    if val := c.Query("min_voltage"); val != "" {
-        if v, err := strconv.ParseFloat(val, 64); err == nil {
-            minVolt = &v
-        }
-    }
-
-    var maxVolt *float64
-    if val := c.Query("max_voltage"); val != "" {
-        if v, err := strconv.ParseFloat(val, 64); err == nil {
-            maxVolt = &v
-        }
-    }
-    // ------------------------------------
-
-    // Передаем параметры в репозиторий (ОБНОВЛЕННАЯ ФУНКЦИЯ)
-	electrolysis, total, err := h.Repository.ElectrolysisList(title, minVolt, maxVolt)
-	if err != nil {
-		h.errorHandler(c, http.StatusInternalServerError, err)
-		return
-	}
-
-	var electrolysisDTOs []ds.ElectrolysisDTO
-	for _, e := range electrolysis {
-		electrolysisDTOs = append(electrolysisDTOs, ds.ElectrolysisDTO{
-			ID:                  e.ID,
-			Title:               e.Title,
-			Text:                e.Text,
-			ImageURL:            e.ImageURL,
-			BaseTime:            e.BaseTime,
-			BaseVoltage:         e.BaseVoltage,
-			MaterialCoefficient: e.MaterialCoefficient,
-			Status:              e.Status,
-		})
-	}
-
-	c.JSON(http.StatusOK, ds.PaginatedResponse{
-		Items: electrolysisDTOs,
-		Total: total,
-	})
-}
-
-// ... Остальные методы (Create, Update, Delete и т.д.) остаются без изменений, но я должен вернуть полный файл чтобы ты мог просто заменить ...
-
-func (h *Handler) GetElectrolysisByID(c *gin.Context) {
-	idStr := c.Param("id")
-	id, err := strconv.Atoi(idStr)
+// === МЕТОД, КОТОРОГО НЕ ХВАТАЛО ===
+// POST /api/order/draft/electrolysis/:electrolysis_id
+func (h *Handler) AddElectrolysisToDraft(c *gin.Context) {
+	electrolysisID, err := strconv.Atoi(c.Param("electrolysis_id"))
 	if err != nil {
 		h.errorHandler(c, http.StatusBadRequest, err)
 		return
 	}
 
-	electrolysis, err := h.Repository.GetElectrolysisByID(id)
+	userID, err := getUserIDFromContext(c)
+	if err != nil {
+		h.errorHandler(c, http.StatusUnauthorized, err)
+		return
+	}
+
+	if err := h.Repository.AddElectrolysisToDraft(userID, uint(electrolysisID)); err != nil {
+		h.errorHandler(c, http.StatusBadRequest, err)
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"message": "Electrolysis added to draft"})
+}
+
+// === ОСТАЛЬНЫЕ МЕТОДЫ ЭЛЕКТРОЛИЗА ===
+
+func (h *Handler) GetElectrolysis(c *gin.Context) {
+	title := c.Query("title")
+	minV := c.Query("min_voltage")
+	maxV := c.Query("max_voltage")
+
+	items, err := h.Repository.SearchElectrolysis(title, minV, maxV)
+	if err != nil {
+		h.errorHandler(c, http.StatusInternalServerError, err)
+		return
+	}
+
+	var dtos []ds.ElectrolysisDTO
+	for _, item := range items {
+		dtos = append(dtos, ds.ElectrolysisDTO{
+			ID:          item.ID,
+			Title:       item.Title,
+			Text:        item.Text,
+			ImageURL:    item.ImageURL,
+			BaseTime:    item.BaseTime,
+			BaseVoltage: item.BaseVoltage,
+		})
+	}
+
+	c.JSON(http.StatusOK, ds.PaginatedResponse{
+		Items: dtos,
+		Total: int64(len(dtos)),
+	})
+}
+
+func (h *Handler) GetElectrolysisByID(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		h.errorHandler(c, http.StatusBadRequest, err)
+		return
+	}
+
+	item, err := h.Repository.GetElectrolysisByID(uint(id))
 	if err != nil {
 		h.errorHandler(c, http.StatusNotFound, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, ds.ElectrolysisDTO{
-		ID:                  electrolysis.ID,
-		Title:               electrolysis.Title,
-		Text:                electrolysis.Text,
-		ImageURL:            electrolysis.ImageURL,
-		BaseTime:            electrolysis.BaseTime,
-		BaseVoltage:         electrolysis.BaseVoltage,
-		MaterialCoefficient: electrolysis.MaterialCoefficient,
-		Status:              electrolysis.Status,
-	})
+	var mediaDTOs []ds.MediaDTO
+	for _, m := range item.MediaFiles {
+		mediaDTOs = append(mediaDTOs, ds.MediaDTO{
+			ID:   m.ID,
+			URL:  m.URL,
+			Type: m.Type,
+		})
+	}
+
+	resp := ds.ElectrolysisDTO{
+		ID:                  item.ID,
+		Title:               item.Title,
+		Text:                item.Text,
+		ImageURL:            item.ImageURL,
+		BaseTime:            item.BaseTime,
+		BaseVoltage:         item.BaseVoltage,
+		MaterialCoefficient: item.MaterialCoefficient,
+		Status:              item.Status,
+		MediaFiles:          mediaDTOs,
+	}
+
+	c.JSON(http.StatusOK, resp)
 }
 
 func (h *Handler) CreateElectrolysis(c *gin.Context) {
@@ -100,7 +108,7 @@ func (h *Handler) CreateElectrolysis(c *gin.Context) {
 		return
 	}
 
-	electrolysis := ds.Electrolysis{
+	newItem := ds.Electrolysis{
 		Title:               req.Title,
 		Text:                req.Text,
 		BaseTime:            req.BaseTime,
@@ -108,17 +116,16 @@ func (h *Handler) CreateElectrolysis(c *gin.Context) {
 		MaterialCoefficient: req.MaterialCoefficient,
 	}
 
-	if err := h.Repository.CreateElectrolysis(&electrolysis); err != nil {
+	if err := h.Repository.CreateElectrolysis(newItem); err != nil {
 		h.errorHandler(c, http.StatusInternalServerError, err)
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"id": electrolysis.ID})
+	c.JSON(http.StatusCreated, gin.H{"message": "created"})
 }
 
 func (h *Handler) UpdateElectrolysis(c *gin.Context) {
-	idStr := c.Param("id")
-	id, err := strconv.Atoi(idStr)
+	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		h.errorHandler(c, http.StatusBadRequest, err)
 		return
@@ -130,27 +137,33 @@ func (h *Handler) UpdateElectrolysis(c *gin.Context) {
 		return
 	}
 
-	updatedElectrolysis, err := h.Repository.UpdateElectrolysis(uint(id), req)
-	if err != nil {
+	updates := make(map[string]interface{})
+	if req.Title != nil {
+		updates["title"] = *req.Title
+	}
+	if req.Text != nil {
+		updates["text"] = *req.Text
+	}
+	if req.BaseTime != nil {
+		updates["base_time"] = *req.BaseTime
+	}
+	if req.BaseVoltage != nil {
+		updates["base_voltage"] = *req.BaseVoltage
+	}
+	if req.MaterialCoefficient != nil {
+		updates["material_coefficient"] = *req.MaterialCoefficient
+	}
+
+	if err := h.Repository.UpdateElectrolysis(uint(id), updates); err != nil {
 		h.errorHandler(c, http.StatusInternalServerError, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, ds.ElectrolysisDTO{
-		ID:                  updatedElectrolysis.ID,
-		Title:               updatedElectrolysis.Title,
-		Text:                updatedElectrolysis.Text,
-		ImageURL:            updatedElectrolysis.ImageURL,
-		BaseTime:            updatedElectrolysis.BaseTime,
-		BaseVoltage:         updatedElectrolysis.BaseVoltage,
-		MaterialCoefficient: updatedElectrolysis.MaterialCoefficient,
-		Status:              updatedElectrolysis.Status,
-	})
+	c.JSON(http.StatusOK, gin.H{"message": "updated"})
 }
 
 func (h *Handler) DeleteElectrolysis(c *gin.Context) {
-	idStr := c.Param("id")
-	id, err := strconv.Atoi(idStr)
+	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		h.errorHandler(c, http.StatusBadRequest, err)
 		return
@@ -160,52 +173,70 @@ func (h *Handler) DeleteElectrolysis(c *gin.Context) {
 		h.errorHandler(c, http.StatusInternalServerError, err)
 		return
 	}
-
-	c.Status(http.StatusOK)
-}
-
-func (h *Handler) AddElectrolysisToDraft(c *gin.Context) {
-	electrolysisIDStr := c.Param("electrolysis_id")
-	electrolysisID, err := strconv.Atoi(electrolysisIDStr)
-	if err != nil {
-		h.errorHandler(c, http.StatusBadRequest, err)
-		return
-	}
-
-	userIDVal, exists := c.Get("userID")
-	if !exists {
-		h.errorHandler(c, http.StatusUnauthorized, nil)
-		return
-	}
-	userID := userIDVal.(uint)
-
-	if err := h.Repository.AddElectrolysisToDraft(userID, uint(electrolysisID)); err != nil {
-		h.errorHandler(c, http.StatusInternalServerError, err)
-		return
-	}
-
-	c.Status(http.StatusOK)
+	c.JSON(http.StatusNoContent, gin.H{"message": "deleted"})
 }
 
 func (h *Handler) UploadElectrolysisImage(c *gin.Context) {
-	idStr := c.Param("id")
-	id, err := strconv.Atoi(idStr)
+	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		h.errorHandler(c, http.StatusBadRequest, err)
 		return
 	}
 
-	fileHeader, err := c.FormFile("image")
+	file, err := c.FormFile("file")
 	if err != nil {
 		h.errorHandler(c, http.StatusBadRequest, err)
 		return
 	}
 
-	imageURL, err := h.Repository.UploadElectrolysisImage(uint(id), fileHeader)
+	url, err := h.Repository.UploadElectrolysisImage(uint(id), file)
+	if err != nil {
+		h.errorHandler(c, http.StatusInternalServerError, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"url": url})
+}
+
+// UploadElectrolysisMedia (НОВЫЙ)
+func (h *Handler) UploadElectrolysisMedia(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		h.errorHandler(c, http.StatusBadRequest, err)
+		return
+	}
+
+	file, err := c.FormFile("file")
+	if err != nil {
+		h.errorHandler(c, http.StatusBadRequest, err)
+		return
+	}
+
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	mediaType := "image"
+	if ext == ".mp4" || ext == ".mov" || ext == ".avi" || ext == ".mkv" || ext == ".webm" {
+		mediaType = "video"
+	}
+
+	// Передаем файл в репозиторий
+	url, err := h.Repository.AddMedia(uint(id), file, mediaType)
 	if err != nil {
 		h.errorHandler(c, http.StatusInternalServerError, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"image_url": imageURL})
+	c.JSON(http.StatusOK, gin.H{"url": url, "type": mediaType})
+}
+
+func (h *Handler) DeleteMedia(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		h.errorHandler(c, http.StatusBadRequest, err)
+		return
+	}
+
+	if err := h.Repository.DeleteMedia(uint(id)); err != nil {
+		h.errorHandler(c, http.StatusInternalServerError, err)
+		return
+	}
+	c.JSON(http.StatusNoContent, gin.H{"message": "media deleted"})
 }

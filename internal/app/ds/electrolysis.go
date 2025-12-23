@@ -13,9 +13,11 @@ type Electrolysis struct {
 	Status              *bool    `gorm:"column:status;not null;default:true"`
 
 	// --- СВЯЗИ ---
-	// Отношение "один-ко-многим" к связующей таблице:
-	// Один электролиз может быть использован во многих заявках
+	// Отношение "один-ко-многим" к связующей таблице заявок
 	OrderLinks []OrderToElectr `gorm:"foreignKey:ElectrolysisID"`
+	
+	// НОВОЕ: Отношение "один-ко-многим" к медиа файлам
+	MediaFiles []Media `gorm:"foreignKey:ElectrolysisID"`
 }
 
 func (Electrolysis) TableName() string {
