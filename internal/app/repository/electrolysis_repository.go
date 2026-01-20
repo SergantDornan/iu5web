@@ -177,44 +177,49 @@ func (r *Repository) AddElectrolysisToDraft(userID, electrolysisID uint) error {
 
 // POST /api/electrolysis/:id/image - загрузка ГЛАВНОГО изображения
 func (r *Repository) UploadElectrolysisImage(electrolysisID uint, fileHeader *multipart.FileHeader) (string, error) {
-   // ... (Ваша существующая логика загрузки)
-   // Для экономии места я использую логику загрузки в Minio в новой функции AddMedia, 
-   // но этот метод можно оставить для совместимости со старым кодом.
-   
-   // Я рекомендую использовать AddMedia для всех новых файлов, а ImageURL оставить legacy.
-   // Но если нужно сохранить старый метод, вот он:
    var finalImageURL string
+
    err := r.db.Transaction(func(tx *gorm.DB) error {
       var electrolysis ds.Electrolysis
+
+      // 1. Блокируем запись
       if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&electrolysis, electrolysisID).Error; err != nil {
          return fmt.Errorf("electrolysis with id %d not found: %w", electrolysisID, err)
       }
 
       const imagePathPrefix = "Images/"
 
+      // 2. Удаляем старое изображение, если оно есть
+      // FIX: Функция deleteFileFromMinio ничего не возвращает, поэтому просто вызываем её.
+      // FIX: ImageURL - это *string, проверяем на nil и разыменовываем.
       if electrolysis.ImageURL != nil && *electrolysis.ImageURL != "" {
          r.deleteFileFromMinio(context.Background(), *electrolysis.ImageURL)
       }
 
-      fileName := filepath.Base(fileHeader.Filename)
-      objectName := imagePathPrefix + fileName
+      // 3. ГЕНЕРАЦИЯ ИМЕНИ (Timestamp для уникальности и латиницы)
+      ext := filepath.Ext(fileHeader.Filename)
+      newFileName := fmt.Sprintf("%d%s", time.Now().UnixNano(), ext)
+      objectName := imagePathPrefix + newFileName
 
+      // 4. Открываем файл
       file, err := fileHeader.Open()
       if err != nil {
          return err
       }
       defer file.Close()
 
+      // 5. Загружаем в MinIO
       _, err = r.minioClient.PutObject(context.Background(), r.bucketName, objectName, file, fileHeader.Size, minio.PutObjectOptions{
          ContentType: fileHeader.Header.Get("Content-Type"),
       })
-
       if err != nil {
          return fmt.Errorf("failed to upload to minio: %w", err)
       }
 
-      imageURL := fmt.Sprintf("http://%s/%s/%s", r.minioEndpoint, r.bucketName, objectName)
+      // 6. Формируем ссылку
+      imageURL := fmt.Sprintf("https://%s/%s/%s", r.minioEndpoint, r.bucketName, objectName)
 
+      // 7. Обновляем БД
       if err := tx.Model(&electrolysis).Update("image_url", imageURL).Error; err != nil {
          return fmt.Errorf("failed to update electrolysis image url in db: %w", err)
       }
@@ -222,11 +227,15 @@ func (r *Repository) UploadElectrolysisImage(electrolysisID uint, fileHeader *mu
       finalImageURL = imageURL
       return nil
    })
+
    if err != nil {
       return "", err
    }
+
    return finalImageURL, nil
 }
+
+
 
 // --- НОВЫЕ МЕТОДЫ (MEDIA) ---
 

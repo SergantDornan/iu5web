@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-
+	"io"
 	"github.com/gin-gonic/gin"
 )
 
@@ -162,6 +162,7 @@ func (h *Handler) UpdateElectrolysis(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "updated"})
 }
 
+// DELETE /api/electrolysis/:id
 func (h *Handler) DeleteElectrolysis(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
@@ -169,33 +170,95 @@ func (h *Handler) DeleteElectrolysis(c *gin.Context) {
 		return
 	}
 
+	// 1. Сначала получаем данные об услуге, чтобы знать URL картинки
+	electrolysis, err := h.Repository.GetElectrolysisByID(uint(id))
+	if err != nil {
+		h.errorHandler(c, http.StatusNotFound, err)
+		return
+	}
+
+	// 2. Если картинки нет, просто удаляем запись и возвращаем JSON
+	if electrolysis.ImageURL == nil || *electrolysis.ImageURL == "" {
+		if err := h.Repository.DeleteElectrolysis(uint(id)); err != nil {
+			h.errorHandler(c, http.StatusInternalServerError, err)
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"message": "deleted (no image)"})
+		return
+	}
+
+	// 3. Если картинка есть — скачиваем её, чтобы показать напоследок
+	// Нам нужно вытащить чистое имя файла из URL для MinIO
+	// URL: http://minio:9000/images/Images/123.jpg -> ObjectName: Images/123.jpg
+	// В твоем коде (repository.go) имя объекта формируется как "Images/" + filename
+	// Самый простой способ получить объект — запросить его через HTTP GET (раз уж у нас есть публичная ссылка)
+	// Или добавить метод GetImageStream в репозиторий.
+	
+	// Пойдем простым путем: сделаем GET запрос к MinIO (или файловому серверу) сами к себе
+	resp, err := http.Get(*electrolysis.ImageURL)
+	var imageBytes []byte
+	var contentType string
+
+	if err == nil && resp.StatusCode == http.StatusOK {
+		imageBytes, _ = io.ReadAll(resp.Body)
+		contentType = resp.Header.Get("Content-Type")
+		resp.Body.Close()
+	}
+
+	// 4. Удаляем запись и файл (штатная логика репозитория)
 	if err := h.Repository.DeleteElectrolysis(uint(id)); err != nil {
 		h.errorHandler(c, http.StatusInternalServerError, err)
 		return
 	}
-	c.JSON(http.StatusNoContent, gin.H{"message": "deleted"})
+
+	// 5. Возвращаем картинку, которую только что удалили
+	if len(imageBytes) > 0 {
+		c.Data(http.StatusOK, contentType, imageBytes)
+	} else {
+		c.JSON(http.StatusOK, gin.H{"message": "deleted (image could not be retrieved)"})
+	}
 }
 
+
+
+
+// POST /api/electrolysis/:id/image
 func (h *Handler) UploadElectrolysisImage(c *gin.Context) {
+	// 1. Получаем ID
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		h.errorHandler(c, http.StatusBadRequest, err)
 		return
 	}
 
+	// 2. Получаем файл из формы
 	file, err := c.FormFile("file")
 	if err != nil {
 		h.errorHandler(c, http.StatusBadRequest, err)
 		return
 	}
 
-	url, err := h.Repository.UploadElectrolysisImage(uint(id), file)
+	// 3. Вызываем репозиторий (сохранение в MinIO и обновление БД)
+	// Нам не важен url возврата, так как мы отдадим сам файл
+	_, err = h.Repository.UploadElectrolysisImage(uint(id), file)
 	if err != nil {
 		h.errorHandler(c, http.StatusInternalServerError, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"url": url})
+
+	// 4. Открываем загруженный файл (он лежит во временной папке сервера)
+	srcFile, err := file.Open()
+	if err != nil {
+		h.errorHandler(c, http.StatusInternalServerError, err)
+		return
+	}
+	defer srcFile.Close()
+
+	// 5. Отправляем содержимое файла обратно клиенту
+	// Insomnia увидит Content-Type (image/jpeg или png) и сразу покажет картинку
+	c.DataFromReader(http.StatusOK, file.Size, file.Header.Get("Content-Type"), srcFile, nil)
 }
+
 
 // UploadElectrolysisMedia (НОВЫЙ)
 func (h *Handler) UploadElectrolysisMedia(c *gin.Context) {
