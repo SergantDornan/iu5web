@@ -36,65 +36,76 @@ func (r *Repository) GetOrderWithElectrolysis(orderID uint) (*ds.ElectrOrder, er
 
 // GET /api/order - список заявок с фильтрацией
 func (r *Repository) OrderListFiltered(userID uint, isModerator bool, status, from, to string) ([]ds.ElectrOrderDTO, error) {
-	var orderList []ds.ElectrOrder
-	query := r.db.Preload("Creator").Preload("Moderator")
+    var orderList []ds.ElectrOrder
+    query := r.db.Preload("Creator").Preload("Moderator").Preload("ElectrLink")
 
-	query = query.Where("status != ? AND status != ?", ds.StatusDeleted, ds.StatusDraft)
+    query = query.Where("status != ? AND status != ?", ds.StatusDeleted, ds.StatusDraft)
 
-	if !isModerator {
-		query = query.Where("creator_id = ?", userID)
-	}
+    if !isModerator {
+        query = query.Where("creator_id = ?", userID)
+    }
 
-	if status != "" {
-		if statusInt, err := strconv.Atoi(status); err == nil {
-			query = query.Where("status = ?", statusInt)
-		}
-	}
+    if status != "" {
+        if statusInt, err := strconv.Atoi(status); err == nil {
+            query = query.Where("status = ?", statusInt)
+        }
+    }
 
-	if from != "" {
-		if fromTime, err := time.Parse("2006-01-02", from); err == nil {
-			query = query.Where("formation_date >= ?", fromTime)
-		}
-	}
+    if from != "" {
+        if fromTime, err := time.Parse("2006-01-02", from); err == nil {
+            query = query.Where("formation_date >= ?", fromTime)
+        }
+    }
 
-	if to != "" {
-		if toTime, err := time.Parse("2006-01-02", to); err == nil {
-			query = query.Where("formation_date <= ?", toTime)
-		}
-	}
+    if to != "" {
+        if toTime, err := time.Parse("2006-01-02", to); err == nil {
+            toTime = toTime.Add(24 * time.Hour)
+            query = query.Where("formation_date <= ?", toTime)
+        }
+    }
 
-	if err := query.Find(&orderList).Error; err != nil {
-		return nil, err
-	}
+    if err := query.Find(&orderList).Error; err != nil {
+        return nil, err
+    }
 
-	var result []ds.ElectrOrderDTO
-	for _, order := range orderList {
-		dto := ds.ElectrOrderDTO{
-			ID:                order.ID,
-			Status:            order.Status,
-			CreationDate:      order.CreationDate,
-			CreatorID:         order.CreatorID,
-			ModeratorID:       nil,
-			FormationDate:     order.FormationDate,
-			CompletionDate:    order.CompletionDate,
-			Email:             order.Email,
-			Charge:            order.Charge,
-			Temperature:       order.Temperature,
-			ElectrolysisTime:  order.ElectrolysisTime,
-			Voltage:           order.Voltage,
-			AcidicSolution:    order.AcidicSolution,
-			Stirring:          order.Stirring,
-			ElectrodeDistance: order.ElectrodeDistance,
-			CalculatedValue:   order.CalculatedValue,
-		}
+    var result []ds.ElectrOrderDTO
+    for _, order := range orderList {
+        // --- ИСПРАВЛЕННАЯ ЛОГИКА (работает с указателем) ---
+        calcCount := 0
+        if order.CalculatedValue != nil && *order.CalculatedValue > 0.0001 {
+            calcCount = 1
+        }
+        // ---------------------------------------------------
 
-		if order.ModeratorID != nil {
-			dto.ModeratorID = &order.Moderator.ID
-		}
-		result = append(result, dto)
-	}
-	return result, nil
+        dto := ds.ElectrOrderDTO{
+            ID:                order.ID,
+            Status:            order.Status,
+            CreationDate:      order.CreationDate,
+            CreatorID:         order.CreatorID,
+            ModeratorID:       nil,
+            FormationDate:     order.FormationDate,
+            CompletionDate:    order.CompletionDate,
+            Email:             order.Email,
+            Charge:            order.Charge,
+            Temperature:       order.Temperature,
+            ElectrolysisTime:  order.ElectrolysisTime,
+            Voltage:           order.Voltage,
+            AcidicSolution:    order.AcidicSolution,
+            Stirring:          order.Stirring,
+            ElectrodeDistance: order.ElectrodeDistance,
+            CalculatedValue:   order.CalculatedValue,
+            CalculatedCount:   calcCount, // Теперь поле есть в DTO
+        }
+
+        if order.ModeratorID != nil {
+            dto.ModeratorID = &order.Moderator.ID
+        }
+        result = append(result, dto)
+    }
+    return result, nil
 }
+
+
 
 // PUT /api/order/:id - изменение полей заявки
 func (r *Repository) UpdateOrderUserFields(id uint, req ds.ElectrOrderUpdateRequest) error {

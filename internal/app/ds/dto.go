@@ -53,6 +53,7 @@ type ElectrOrderDTO struct {
 	Stirring          *bool                    `json:"stirring"`
 	ElectrodeDistance *float64                 `json:"electrode_distance"`
 	CalculatedValue   *float64                 `json:"calculated_value"`
+	CalculatedCount   int        `json:"calculated_count"`
 	ElectrLinks       []ElectrolysisInOrderDTO `json:"electr_links,omitempty"`
 }
 

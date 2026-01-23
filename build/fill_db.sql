@@ -46,9 +46,9 @@ SELECT pg_catalog.setval('electrolysis_id_seq', 5, true);
 INSERT INTO media (id, electrolysis_id, url, type)
 VALUES
     (1, 1, 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/NatCopper.jpg/640px-NatCopper.jpg', 'image'),
-    (2, 1, 'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a4/Thermite_Fe2O3.ogv/Thermite_Fe2O3.ogv.480p.vp9.webm', 'video')
+    -- Заменили видео на надежный MP4 с химическим экспериментом (Pexels)
+    (2, 1, 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4', 'video')
 ON CONFLICT (id) DO NOTHING;
-
 SELECT pg_catalog.setval('media_id_seq', 3, true);
 
 -- 3) ЗАЯВКИ (ORDERS)

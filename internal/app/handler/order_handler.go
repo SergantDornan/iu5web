@@ -185,10 +185,8 @@ func (h *Handler) ResolveOrder(c *gin.Context) {
 		return
 	}
 
-	// !!! АСИНХРОННЫЙ ВЫЗОВ DJANGO !!!
 	if req.Action == "complete" {
 		go func(orderID int) {
-			// URL вашего запущенного Django сервиса
 			djangoUrl := "http://localhost:8000/api/calculate/"
 			
 			requestBody, _ := json.Marshal(map[string]interface{}{
@@ -209,10 +207,8 @@ func (h *Handler) ResolveOrder(c *gin.Context) {
 	c.JSON(http.StatusNoContent, gin.H{"message": "resolved"})
 }
 
-// !!! НОВЫЙ МЕТОД: CALLBACK ОТ DJANGO !!!
-// PUT /api/order/:id/result
 func (h *Handler) UpdateOrderResult(c *gin.Context) {
-	// Простая защита токеном
+
 	token := c.GetHeader("Internal-Auth")
 	if token != "secret_token_12345678" {
 		h.errorHandler(c, http.StatusForbidden, errors.New("invalid internal token"))

@@ -21,7 +21,7 @@ type ElectrOrder struct {
 	Stirring          *bool      `gorm:"column:stirring"`
 	ElectrodeDistance *float64   `gorm:"column:electrode_distance"`
 	CalculatedValue   *float64   `gorm:"column:calculated_value"`
-
+	//CalculatedCount   int       `json:"calculated_count"` 
 	// --- СВЯЗИ ---
 	Creator    Users           `gorm:"foreignKey:CreatorID"`
 	Moderator  *Users          `gorm:"foreignKey:ModeratorID"`
